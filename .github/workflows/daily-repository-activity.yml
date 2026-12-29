@@ -167,6 +167,13 @@ jobs:
                   return None
               return max(receipts, key=lambda row: row[0])[1]
 
+          def has_bot_receipt_marker(comments, marker):
+              return any(
+                  (item.get("user") or {}).get("login") == "github-actions[bot]"
+                  and marker in (item.get("body") or "")
+                  for item in comments
+              )
+
           COO_DECISION_RESULT = None
           if EVENT_NAME == "issue_comment" and ISSUE_NUMBER:
               command_text = (COMMENT.get("body") or "").strip()
@@ -483,6 +490,12 @@ jobs:
               ("forged non-bot READY receipt rejected", latest_intake_receipt_status([
                   {"user":{"login":"ordinary-user"},"created_at":"2026-12-29T09:00:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** READY_FOR_COO_TRIAGE"}
               ]), None),
+              ("duplicate bot receipt event suppressed", has_bot_receipt_marker([
+                  {"user":{"login":"github-actions[bot]"},"body":"<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"}
+              ], "<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"), True),
+              ("forged user receipt marker ignored", has_bot_receipt_marker([
+                  {"user":{"login":"ordinary-user"},"body":"<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"}
+              ], "<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"), False),
               ("missing title", classify_test("", "desc", "criteria"), "INCOMPLETE"),
               ("missing description", classify_test("title", "", "criteria"), "INCOMPLETE"),
               ("missing acceptance criteria", classify_test("title", "desc", ""), "NEEDS_CLARIFICATION"),
@@ -760,11 +773,7 @@ jobs:
               ])
               if not isinstance(existing_receipts, list):
                   print("INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed.")
-              elif any(
-                  (item.get("user") or {}).get("login") == "github-actions[bot]"
-                  and receipt_marker in (item.get("body") or "")
-                  for item in existing_receipts
-              ):
+              elif has_bot_receipt_marker(existing_receipts, receipt_marker):
                   print("INTAKE_RECEIPT_ALREADY_RECORDED: duplicate event suppressed.")
               else:
                   comment_body = receipt_marker + "\n\nSan3a Intake Controller — automatic receipt\n\n" + status_line
