@@ -89,7 +89,12 @@ def validate_decision_record(record: Mapping[str, Any]) -> tuple[bool, tuple[str
         "request_id", "action_type", "authority_level", "disposition",
         "decision_maker", "timestamp_utc", "rationale", "evidence",
     )
-    missing = tuple(key for key in required if not str(record.get(key, "")).strip())
+    # These fields are identifiers, decisions, timestamps and evidence references;
+    # accepting None/False via str(value) would incorrectly treat "None" as present.
+    missing = tuple(
+        key for key in required
+        if not isinstance(record.get(key), str) or not record.get(key, "").strip()
+    )
     return (not missing, missing)
 
 
