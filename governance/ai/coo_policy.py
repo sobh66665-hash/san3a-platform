@@ -24,6 +24,7 @@ LEVEL_C = {
     "cross_agent_conflict", "incident_containment",
 }
 LEVEL_D = {
+    "founder_reserved_action",
     "strategy_change", "scope_change", "portfolio_priority_change",
     "new_spend", "paid_api", "lovable_credit_use", "financial_transaction",
     "production_release", "production_data_mutation", "database_schema_change",
@@ -44,7 +45,11 @@ def classify_action(action_type: str, context: Mapping[str, Any] | None = None) 
     action = (action_type or "").strip().lower()
     ctx = context or {}
     if action in LEVEL_D:
-        return Decision("D", "FOUNDER_RESERVED", "Founder approval is required for this reserved action.")
+        reason = ("The request contains a restricted action; Founder approval is required. "
+                  "The exact restricted subtype must remain recorded in the intake evidence."
+                  if action == "founder_reserved_action"
+                  else "Founder approval is required for this reserved action.")
+        return Decision("D", "FOUNDER_RESERVED", reason)
     if action in LEVEL_C:
         return Decision("C", "COO_DECISION", "COO decides, records rationale and continues unaffected work.",
                         ("document_alternatives", "record_impact", "record_rollback_or_containment"))
