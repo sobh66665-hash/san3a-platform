@@ -3,6 +3,8 @@ name: San3a Project Lifecycle & Daily Operations Workflow
 on:
   schedule:
     - cron: "0 7 * * *"
+  issues:
+    types: [opened, reopened]
   workflow_dispatch:
     inputs:
       request_type:
@@ -105,6 +107,7 @@ permissions:
   contents: read
   pull-requests: read
   actions: read
+  issues: write
 
 concurrency:
   group: san3a-project-lifecycle-operations
@@ -121,6 +124,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
+          EVENT_PAYLOAD_PATH: ${{ github.event_path }}
           REQUEST_TYPE: ${{ github.event.inputs.request_type || 'daily_report' }}
           TASK_TITLE: ${{ github.event.inputs.task_title || '' }}
           TASK_DESCRIPTION: ${{ github.event.inputs.task_description || '' }}
@@ -151,6 +155,17 @@ jobs:
           REQUEST_TYPE = os.environ.get("REQUEST_TYPE", "daily_report")
           TASK_TITLE = os.environ.get("TASK_TITLE", "")
           TASK_DESCRIPTION = os.environ.get("TASK_DESCRIPTION", "")
+          EVENT_PAYLOAD = {}
+          if EVENT_NAME == "issues":
+              try:
+                  with open(os.environ["EVENT_PAYLOAD_PATH"], encoding="utf-8") as event_file:
+                      EVENT_PAYLOAD = json.load(event_file)
+                  issue = EVENT_PAYLOAD.get("issue", {})
+                  TASK_TITLE = issue.get("title", "") or ""
+                  TASK_DESCRIPTION = issue.get("body", "") or ""
+                  REQUEST_TYPE = "new_task"
+              except Exception as exc:
+                  print(f"ISSUE_EVENT_PARSE_ERROR: {exc}")
           TASK_WORKSTREAM = os.environ.get("TASK_WORKSTREAM", "Unassigned")
           TASK_PRIORITY = os.environ.get("TASK_PRIORITY", "P1")
           TASK_ACCEPTANCE = os.environ.get("TASK_ACCEPTANCE", "")
@@ -226,8 +241,13 @@ jobs:
           # Task Intake SOP v1.1 — operational rules and bounded state machine.
           # This is a per-run intake processor, not a persistent registry or execution engine.
           ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
+          ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME == "issues" else {}
+          ISSUE_NUMBER = ISSUE.get("number")
+          AUTHOR_ASSOCIATION = ISSUE.get("author_association", "")
+          if EVENT_NAME == "issues":
+              ACTOR = (ISSUE.get("user") or {}).get("login", ACTOR)
           SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
-          REQUESTER_ROLE = os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          REQUESTER_ROLE = ("Founder" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
           PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
           COMPONENT = os.environ.get("TASK_COMPONENT", "").strip()
           SCOPE_IN = os.environ.get("TASK_SCOPE_IN", "").strip()
@@ -264,15 +284,23 @@ jobs:
           desc_missing = not TASK_DESCRIPTION.strip()
           criteria_missing = not TASK_ACCEPTANCE.strip()
           scope_missing = not SCOPE_IN or not SCOPE_OUT
+          if EVENT_NAME == "issues":
+              TASK_REQUESTED_BY = ACTOR
+              # GitHub's OWNER author_association is used only as repository-owner identity evidence.
+              SCOPE_IN = SCOPE_IN or "To be clarified during COO triage from the request text."
+              SCOPE_OUT = SCOPE_OUT or "No restricted action, production change, paid service or Lovable credit use without separate explicit approval."
+              DEPENDENCIES = DEPENDENCIES or "Not yet assessed; assigned during triage."
+              EVIDENCE_REFS = EVIDENCE_REFS or ISSUE.get("html_url", "GitHub issue")
+              RISK_CONTEXT = RISK_CONTEXT or "Initial risk screening pending; no execution authorized by intake."
+              COMPONENT = COMPONENT or "To be classified during triage."
+              TASK_ACCEPTANCE = TASK_ACCEPTANCE or "Acceptance criteria to be derived and confirmed during triage; requester is not required to prefill."
           requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
-          # No authoritative GitHub-account-to-business-role registry is configured.
-          # A claimed Founder/COO/agent role is therefore never treated as verified.
-          requester_role_verified = False
+          requester_role_verified = (AUTHOR_ASSOCIATION == "OWNER") if EVENT_NAME == "issues" else False
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
           restricted_signal = declared_restricted or any(term in text_to_scan for term in RESTRICTED_TERMS)
-          request_id = f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
+          request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME == "issues" and ISSUE_NUMBER else f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
           missing_fields = []
           if title_missing: missing_fields.append("title")
           if desc_missing: missing_fields.append("description / original request")
@@ -337,10 +365,11 @@ jobs:
 
           # Task Intake records a submitted request in this run report only.
           # It does not approve planning/execution, create an issue, call Lovable, or grant permissions.
-          if EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task":
+          if (EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task") or EVENT_NAME == "issues":
               lines += [
                   "", "## 1. Task Intake — SOP-controlled request record",
                   f"- Request ID: {request_id}",
+                  f"- Durable intake record: GitHub Issue #{ISSUE_NUMBER} ({ISSUE.get('html_url', 'unavailable')})" if ISSUE_NUMBER else "- Durable intake record: run artifact only.",
                   f"- Parent Request ID: {PARENT_ID or 'NONE'}",
                   f"- GitHub authenticated actor: {ACTOR}",
                   f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
@@ -366,7 +395,7 @@ jobs:
                   "- Decision: NOT_APPROVED_FOR_PLANNING; NOT_APPROVED_FOR_EXECUTION.",
                   "- Duplicate check: NOT_RUN against historical requests; persistent registry/search is unavailable in current read-only workflow.",
                   "- Final COO decision: PENDING; no implied approval.",
-                  "- Persistence: this run report/artifact only (30-day artifact retention); durable registry and immutable transition history are NOT IMPLEMENTED.",
+                  "- Persistence: the GitHub Issue is the durable request record; this workflow run artifact is supporting evidence. Append-only transition history is not yet implemented.",
                   "- No issue creation, no agent dispatch, no Lovable prompt, no paid API, no secrets, no production/database/auth/RLS action.",
                   "",
                   "### Task Intake mandatory task breakdown",
@@ -424,7 +453,7 @@ jobs:
                   "",
                   "### Capability boundary",
                   "- Implemented in code: structured manual intake inputs, field checks, deterministic status classification, request reference, SOP/task/state/authority/reporting rules in generated report, and rule self-tests.",
-                  "- Not implemented: verified business-role identity mapping, persistent request registry, historical duplicate search, durable append-only state-transition log, multi-party approval service, agent-to-agent report delivery, agent runtime, and enforceable role-based transitions.",
+                  "- Not implemented: non-owner business-role mapping, automated historical duplicate matching, append-only transition ledger, multi-party approval service, agent-to-agent report delivery, AI agent runtime, and enforceable role-based transitions beyond GitHub repository-owner identity evidence.",
                   "- These unavailable controls remain NOT_IMPLEMENTED; this run must not describe them as technically enforced.",
               ]
           else:
@@ -556,6 +585,37 @@ jobs:
               "- This report is generated at run time from workflow logic and live GitHub metadata; it is not a manually maintained project-plan draft.",
               ""
           ]
+
+          if EVENT_NAME == "issues" and ISSUE_NUMBER:
+              # Check for likely duplicate open requests using GitHub's durable issue registry.
+              try:
+                  from urllib.parse import quote
+                  q = quote(f'repo:{REPO} is:issue is:open in:title "{TASK_TITLE}"')
+                  dup_req = urllib.request.Request(f"https://api.github.com/search/issues?q={q}&per_page=10", headers=HEADERS)
+                  with urllib.request.urlopen(dup_req, timeout=20) as response:
+                      dup_data = json.load(response)
+                  dupes = [item for item in dup_data.get("items", []) if item.get("number") != ISSUE_NUMBER]
+              except Exception as exc:
+                  dupes = None
+                  print(f"DUPLICATE_SEARCH_UNAVAILABLE: {exc}")
+              if dupes is None:
+                  duplicate_note = "Historical duplicate search: UNAVAILABLE; manual review required."
+              elif dupes:
+                  duplicate_note = "Possible similar open requests: " + ", ".join(f"#{d.get('number')} {d.get('html_url')}" for d in dupes[:5])
+              else:
+                  duplicate_note = "No exact-title open duplicate found (semantic similarity is not guaranteed)."
+              status_line = f"**Intake status:** {intake_status}  \\n**Request ID:** {request_id}  \\n**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).  \\n**Next:** COO triage; this registration is not approval for planning or execution.  \\n**Duplicate check:** {duplicate_note}  \\n**Original request:** preserved in this issue body.  \\n**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
+              comment_body = "San3a Intake Controller — automatic receipt\\n\\n" + status_line
+              try:
+                  post_req = urllib.request.Request(
+                      f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
+                      data=json.dumps({"body": comment_body}).encode("utf-8"),
+                      headers={**HEADERS, "Content-Type": "application/json"},
+                      method="POST")
+                  with urllib.request.urlopen(post_req, timeout=20) as response:
+                      print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
+              except Exception as exc:
+                  print(f"INTAKE_COMMENT_FAILED: {exc}")
 
           os.makedirs("report", exist_ok=True)
           with open("report/san3a-daily-operations.md", "w", encoding="utf-8") as f:
