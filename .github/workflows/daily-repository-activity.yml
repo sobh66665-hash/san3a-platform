@@ -500,7 +500,7 @@ jobs:
           # Founder-by-Exception: classify authority separately from task readiness.
           # Unclassified requests go to COO review, never directly to Founder by default.
           AUTHORITY_ASSESSMENT = classify_action(
-              "production_data_mutation" if restricted_signal else "unclassified_action"
+              "founder_reserved_action" if restricted_signal else "unclassified_action"
           )
 
           ADMIN_UI_INSPECTION_SOP = [
