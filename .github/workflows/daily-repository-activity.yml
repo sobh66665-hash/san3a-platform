@@ -152,13 +152,46 @@ jobs:
           else:
               lines.append(f"- UNAVAILABLE: {runs.get('_error', 'API response error') if isinstance(runs, dict) else 'Unexpected API response'}")
 
+          # Post-change verification evidence: inspect CI checks attached to recent commits
+          # and pull-request heads. This reports repository checks only; it does not claim
+          # that the deployed application or its user journeys were tested.
+          lines += ["", "## 6. Post-change verification evidence (GitHub checks)"]
+          check_targets = []
+          if isinstance(commits, list):
+              check_targets.extend([(c.get("sha"), "commit") for c in commits[:10] if c.get("sha")])
+          if isinstance(pulls, list):
+              recent_prs = [p for p in pulls if p.get("updated_at", "") >= SINCE]
+              check_targets.extend([(p.get("head", {}).get("sha"), f"PR #{p.get('number')}") for p in recent_prs[:10] if p.get("head", {}).get("sha")])
+          seen_targets = set()
+          for sha, source in check_targets:
+              if sha in seen_targets:
+                  continue
+              seen_targets.add(sha)
+              check_data = api(f"commits/{sha}/check-runs?per_page=100")
+              status_data = api(f"commits/{sha}/status")
+              check_items = check_data.get("check_runs") if isinstance(check_data, dict) else None
+              combined = status_data.get("state", "UNAVAILABLE") if isinstance(status_data, dict) else "UNAVAILABLE"
+              if isinstance(check_items, list):
+                  if check_items:
+                      for check in check_items:
+                          lines.append(f"- {source} {sha[:7]} — {check.get('name','(unnamed)')}: {check.get('status','unknown')} / {check.get('conclusion') or 'pending'}")
+                  else:
+                      lines.append(f"- {source} {sha[:7]} — no GitHub check runs returned; combined commit status: {combined}")
+              else:
+                  detail = check_data.get("_error", "unexpected API response") if isinstance(check_data, dict) else "unexpected API response"
+                  lines.append(f"- {source} {sha[:7]} — check runs UNAVAILABLE ({detail}); combined commit status: {combined}")
+          if not seen_targets:
+              lines.append("- No recent commit or pull-request heads available for check inspection.")
           lines += [
-              "", "## 6. Independent agent daily reports",
+              "- Interpretation: successful GitHub checks are evidence about repository workflows only; they do not prove the live San3a application works.",
+              "- Application-level functional tests, browser journeys, production telemetry and user outcomes remain NOT_VERIFIED until an authorized test/monitoring integration supplies evidence.",
+              "",
+              "## 7. Independent agent daily reports",
               "- San3a Agent: MISSING unless an attributable agent-authored report and execution evidence are supplied.",
               "- UX, QA, Security, DB/SRE and Operations roles: no independent execution is inferred from repository activity.",
               "- This workflow does not instantiate AI agents. GitHub Actions automation is not represented as an AI agent.",
               "",
-              "## 7. Tests, acceptance and blockers",
+              "## 8. Tests, acceptance and blockers",
               "- Tests executed against the San3a application: NOT VERIFIED by this metadata-only workflow.",
               "- Acceptance evidence: NOT VERIFIED unless linked in a commit, PR, workflow run or artifact.",
               "- Database backup/restore: NOT EXECUTED by this workflow.",
@@ -166,14 +199,14 @@ jobs:
               "- Actual Lovable credit balance: UNAVAILABLE; no Lovable calls are made.",
               "- Actual GitHub Actions billing/usage: UNAVAILABLE from this run; consult repository billing/usage data.",
               "",
-              "## 8. Next actions and ownership",
+              "## 9. Next actions and ownership",
               "- COO: review P0 items and assign accountable people/agents only where a real runtime and authority exist.",
               "- Product Owner + UX: establish evidence for S3-01 through S3-05 without changing the application.",
               "- QA + Security + DB/SRE: define/collect read-only verification evidence for S3-06 through S3-09.",
               "- Operations + COO: establish incident, cost and independent-report evidence for S3-10, S3-11 and S3-14.",
               "- Restricted changes remain blocked until separately authorized.",
               "",
-              "## 9. Non-negotiable operating boundaries",
+              "## 10. Non-negotiable operating boundaries",
               "- Read-only GitHub inspection only.",
               "- No production changes, deployments, releases or merges.",
               "- No database/schema/migration/auth/RLS changes.",
@@ -181,7 +214,7 @@ jobs:
               "- No paid AI/API calls and no Lovable credit consumption.",
               "- Repository activity is not proof of independent agent work.",
               "",
-              "## 10. Decision integrity",
+              "## 11. Decision integrity",
               "- Stage transitions require verified acceptance evidence and an accountable decision owner.",
               "- Risks, failed checks and missing evidence remain visible; they are not silently treated as complete.",
               "- This report is generated at run time from workflow logic and live GitHub metadata; it is not a manually maintained project-plan draft.",
