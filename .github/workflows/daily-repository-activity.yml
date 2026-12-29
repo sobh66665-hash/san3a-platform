@@ -47,6 +47,7 @@ jobs:
           TASK_RESTRICTED: ${{ github.event.inputs.requires_restricted_action || 'false' }}
           TASK_RUN_ID: ${{ github.run_id }}
           GITHUB_ACTOR: ${{ github.actor }}
+          SAN3A_COO_APPROVER_LOGIN: ${{ vars.SAN3A_COO_APPROVER_LOGIN || '' }}
           TASK_SOURCE_CHANNEL: ${{ github.event.inputs.source_channel || 'workflow_dispatch' }}
           TASK_REQUESTER_ROLE: ${{ github.event.inputs.requester_role || 'Other' }}
           TASK_PARENT_ID: ${{ github.event.inputs.parent_request_id || '' }}
@@ -79,6 +80,7 @@ jobs:
               except Exception as exc:
                   print(f"ISSUE_EVENT_PARSE_ERROR: {exc}")
           ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
+          COO_APPROVER_LOGIN = os.environ.get("SAN3A_COO_APPROVER_LOGIN", "").strip().lower()
           ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME in ("issues", "issue_comment") else {}
           ISSUE_NUMBER = ISSUE.get("number")
           COMMENT = EVENT_PAYLOAD.get("comment", {}) if EVENT_NAME == "issue_comment" else {}
@@ -173,6 +175,10 @@ jobs:
                   and marker in (item.get("body") or "")
                   for item in comments
               )
+          def coo_approver_matches(actor, configured_login):
+              return bool(configured_login) and actor.strip().lower() == configured_login.strip().lower()
+
+
 
           COO_DECISION_RESULT = None
           if EVENT_NAME == "issue_comment" and ISSUE_NUMBER:
@@ -189,8 +195,10 @@ jobs:
               }
               decision = commands.get(first_line)
               if decision:
-                  if AUTHOR_ASSOCIATION != "OWNER":
-                      COO_DECISION_RESULT = "REJECTED: only the verified repository owner may issue a COO decision command."
+                  if not COO_APPROVER_LOGIN:
+                      COO_DECISION_RESULT = "BLOCKED: SAN3A_COO_APPROVER_LOGIN is not configured; repository OWNER association is not a COO role mapping."
+                  elif not coo_approver_matches(ACTOR, COO_APPROVER_LOGIN):
+                      COO_DECISION_RESULT = "REJECTED: actor does not match the configured COO approver identity."
                   elif ISSUE.get("state") != "open":
                       COO_DECISION_RESULT = "REJECTED: the request issue must be open before a decision."
                   else:
@@ -201,7 +209,7 @@ jobs:
                               fields[key.strip().lower()] = value.strip()
                       reason = fields.get("reason", "")
                       if decision == "APPROVED_FOR_PLANNING":
-                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted"]
+                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority"]
                           missing = [key for key in required if not fields.get(key)]
                           restricted_value = fields.get("restricted", "").lower()
                           if missing:
@@ -241,7 +249,7 @@ jobs:
                                       "",
                                       f"- Parent request: #{ISSUE_NUMBER} — {parent_url}",
                                       f"- Decision: {decision}",
-                                      f"- Decision maker: @{ACTOR} (GitHub author association OWNER)",
+                                      f"- Decision maker: @{ACTOR} (configured COO approver; GitHub association {AUTHOR_ASSOCIATION})",
                                       f"- Decision time: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                                       "- Handover boundary: planning only; no implementation or execution authorization.",
                                       "",
@@ -258,6 +266,8 @@ jobs:
                                       "## Evidence references", fields["evidence"],
                                       "",
                                       "## Restricted-action gate", fields["restricted"],
+                                      "",
+                                      "## Authority evidence", fields["authority"],
                                       "",
                                       "## Original request", ISSUE.get("body", "")
                                   ] + ([
@@ -337,7 +347,7 @@ jobs:
           elif EVENT_NAME == "issue_comment":
               ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
           SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
-          REQUESTER_ROLE = ("Founder" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          REQUESTER_ROLE = ("Repository Owner — business role unverified" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
           PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
           COMPONENT = os.environ.get("TASK_COMPONENT", "").strip()
           SCOPE_IN = os.environ.get("TASK_SCOPE_IN", "").strip()
@@ -387,7 +397,7 @@ jobs:
           criteria_missing = not TASK_ACCEPTANCE.strip()
           requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
-          requester_role_verified = (AUTHOR_ASSOCIATION == "OWNER") if EVENT_NAME == "issues" else False
+          requester_role_verified = False  # Repository ownership is not a business-role mapping.
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
           # Detect an explicitly requested restricted action, not a request that merely says it must NOT happen.
@@ -437,7 +447,7 @@ jobs:
           if title_missing: missing_fields.append("title")
           if desc_missing: missing_fields.append("description / original request")
           if criteria_missing: missing_fields.append("testable acceptance criteria")
-          if not requester_known or not requester_role_verified: missing_fields.append("verified requester role / authority mapping")
+          if not requester_known: missing_fields.append("requester identity")
           if not SCOPE_IN: missing_fields.append("scope_in")
           if not SCOPE_OUT: missing_fields.append("scope_out")
           if not EVIDENCE_REFS: missing_fields.append("evidence reference or explicit reason evidence is unavailable")
@@ -448,12 +458,12 @@ jobs:
 
           # A GitHub actor proves only the authenticated account that dispatched the run;
           # it does not prove the business role claimed in requester_role.
-          source_status = "SOURCE_VERIFICATION_PENDING" if source_authenticated else "SOURCE_UNVERIFIED"
+          source_status = "SOURCE_AUTHENTICATED_ROLE_UNVERIFIED" if source_authenticated else "SOURCE_UNVERIFIED"
           completeness = "INCOMPLETE" if title_missing or desc_missing else ("NEEDS_CLARIFICATION" if missing_fields else "COMPLETE")
           if restricted_signal:
               intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
               initial_state = "BLOCKED"
-          elif not source_authenticated or not requester_known or not requester_role_verified:
+          elif not source_authenticated or not requester_known:
               intake_status = "SOURCE_UNVERIFIED — authenticated account exists, but requester business role/authority is not verified"
               initial_state = "SOURCE_VERIFICATION"
           elif completeness == "INCOMPLETE":
@@ -479,6 +489,9 @@ jobs:
               if coo: return "READY_FOR_COO_TRIAGE"
               return "VALIDATION_PENDING"
           INTAKE_TESTS = [
+              ("COO approver unset blocks decision", coo_approver_matches("sobh66665-hash", ""), False),
+              ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
+              ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
               ("Arabic negated permission constraint", phrase_is_positive_request("لا تحاول تغيير صلاحيات أو حسابات", "تغيير صلاحيات"), False),
               ("Arabic negated database constraint", phrase_is_positive_request("بدون تعديل قاعدة البيانات", "تعديل قاعدة البيانات"), False),
               ("English negated database constraint", phrase_is_positive_request("do not modify database", "modify database"), False),
@@ -522,7 +535,7 @@ jobs:
                   f"- Parent Request ID: {PARENT_ID or 'NONE'}",
                   f"- GitHub authenticated actor: {ACTOR}",
                   f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
-                  f"- Authenticated GitHub actor: {ACTOR}; business-role mapping verified: {requester_role_verified}",
+                  f"- Authenticated GitHub actor: {ACTOR}; repository-owner association: {AUTHOR_ASSOCIATION}; business-role verification: UNVERIFIED (separate mapping required).",
                   f"- Source channel: {SOURCE_CHANNEL}; verification: {source_status}",
                   f"- Received at: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                   "- Project: San3a (this intake workflow is scoped to San3a only).",
