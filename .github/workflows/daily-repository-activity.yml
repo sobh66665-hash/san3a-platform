@@ -124,7 +124,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           EVENT_NAME: ${{ github.event_name }}
-          EVENT_PAYLOAD_PATH: ${{ github.event_path }}
           REQUEST_TYPE: ${{ github.event.inputs.request_type || 'daily_report' }}
           TASK_TITLE: ${{ github.event.inputs.task_title || '' }}
           TASK_DESCRIPTION: ${{ github.event.inputs.task_description || '' }}
@@ -158,7 +157,7 @@ jobs:
           EVENT_PAYLOAD = {}
           if EVENT_NAME == "issues":
               try:
-                  with open(os.environ["EVENT_PAYLOAD_PATH"], encoding="utf-8") as event_file:
+                  with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
                       EVENT_PAYLOAD = json.load(event_file)
                   issue = EVENT_PAYLOAD.get("issue", {})
                   TASK_TITLE = issue.get("title", "") or ""
@@ -393,10 +392,10 @@ jobs:
                   f"- Missing/clarification fields: {', '.join(missing_fields) if missing_fields else 'NONE DETECTED BY FIELD CHECK'}.",
                   f"- Intake result: **{intake_status}**; request state: **{initial_state}**.",
                   "- Decision: NOT_APPROVED_FOR_PLANNING; NOT_APPROVED_FOR_EXECUTION.",
-                  "- Duplicate check: NOT_RUN against historical requests; persistent registry/search is unavailable in current read-only workflow.",
+                  "- Duplicate check: see automated GitHub issue search result in the intake receipt comment; semantic similarity still requires human review.",
                   "- Final COO decision: PENDING; no implied approval.",
                   "- Persistence: the GitHub Issue is the durable request record; this workflow run artifact is supporting evidence. Append-only transition history is not yet implemented.",
-                  "- No issue creation, no agent dispatch, no Lovable prompt, no paid API, no secrets, no production/database/auth/RLS action.",
+                  "- No agent dispatch, no Lovable prompt, no paid API, no secrets, no production/database/auth/RLS action.",
                   "",
                   "### Task Intake mandatory task breakdown",
                   "| Task | Required activity | Accountable role | Output | Current state |",
