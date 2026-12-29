@@ -10,8 +10,7 @@
 Founder
   |
   v
-COO
-  |-------------------------------> Independent Reviewer (direct report to COO)
+COO <---------------- Independent Reviewer (direct report to COO)
   |
   v
 San3a Agent — Project Coordination Lead
@@ -20,19 +19,19 @@ San3a Agent — Project Coordination Lead
 Intake Controller   Domain Managers
                        |
                        v
-                   Specialists
+                 Task Dispatcher
                        |
                        v
-                Task Dispatcher
-                       |
-                       v
-                    Executor
+             Executor / Specialist
                        |
                        v
                  Results Monitor
                        |
                        v
-             Domain Manager / San3a Agent
+                Domain Manager
+                       |
+                       v
+                 San3a Agent
                        |
                        v
                       COO
