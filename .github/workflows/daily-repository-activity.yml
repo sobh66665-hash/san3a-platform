@@ -178,6 +178,22 @@ jobs:
           def coo_approver_matches(actor, configured_login):
               return bool(configured_login) and actor.strip().lower() == configured_login.strip().lower()
 
+          APPROVED_REFERENCE_IDS = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
+          def mandatory_governance_gate(fields):
+              governance_ok = (
+                  fields.get("governance_version", "") == "1.0.0"
+                  and fields.get("governance_review", "").upper() == "PASS"
+                  and bool(fields.get("governance_evidence", "").strip())
+              )
+              reference_ids = {value.strip() for value in fields.get("reference_ids", "").split(",") if value.strip()}
+              references_ok = (
+                  fields.get("reference_review", "").upper() == "PASS"
+                  and bool(reference_ids)
+                  and reference_ids.issubset(APPROVED_REFERENCE_IDS)
+                  and bool(fields.get("reference_evidence", "").strip())
+              )
+              return governance_ok, references_ok
+
 
 
           COO_DECISION_RESULT = None
@@ -210,19 +226,7 @@ jobs:
                       reason = fields.get("reason", "")
                       if decision == "APPROVED_FOR_PLANNING":
                           required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority", "governance_version", "governance_review", "governance_evidence", "reference_review", "reference_ids", "reference_evidence"]
-                          approved_reference_ids = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
-                          supplied_reference_ids = {value.strip() for value in fields.get("reference_ids", "").split(",") if value.strip()}
-                          governance_gate_ok = (
-                              fields.get("governance_version", "") == "1.0.0"
-                              and fields.get("governance_review", "").upper() == "PASS"
-                              and bool(fields.get("governance_evidence", "").strip())
-                          )
-                          reference_gate_ok = (
-                              fields.get("reference_review", "").upper() == "PASS"
-                              and bool(supplied_reference_ids)
-                              and supplied_reference_ids.issubset(approved_reference_ids)
-                              and bool(fields.get("reference_evidence", "").strip())
-                          )
+                          governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields)
                           missing = [key for key in required if not fields.get(key)]
                           if not governance_gate_ok:
                               missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
@@ -512,6 +516,11 @@ jobs:
               ("COO approver unset blocks decision", coo_approver_matches("sobh66665-hash", ""), False),
               ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
               ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
+              ("governance gate rejects missing review", mandatory_governance_gate({})[0], False),
+              ("governance gate accepts versioned evidence", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], True),
+              ("reference gate rejects missing review", mandatory_governance_gate({})[1], False),
+              ("reference gate rejects unknown reference ID", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"UNAPPROVED","reference_evidence":"source record"})[1], False),
+              ("reference gate accepts approved cited source", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"NIST-AIRMF, OECD-AI","reference_evidence":"NIST AI RMF Govern function; OECD AI Principles"})[1], True),
               ("Arabic negated permission constraint", phrase_is_positive_request("لا تحاول تغيير صلاحيات أو حسابات", "تغيير صلاحيات"), False),
               ("Arabic negated database constraint", phrase_is_positive_request("بدون تعديل قاعدة البيانات", "تعديل قاعدة البيانات"), False),
               ("English negated database constraint", phrase_is_positive_request("do not modify database", "modify database"), False),
