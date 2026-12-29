@@ -67,6 +67,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, datetime, json, os, re, urllib.request, urllib.error
+          from governance.ai.coo_policy import classify_action
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -493,6 +494,11 @@ jobs:
                       return True
               return False
           restricted_signal = declared_restricted or any(phrase_is_positive_request(text_to_scan, phrase) for phrase in restricted_action_phrases)
+          # Founder-by-Exception: classify authority separately from task readiness.
+          # Unclassified requests go to COO review, never directly to Founder by default.
+          AUTHORITY_ASSESSMENT = classify_action(
+              "production_data_mutation" if restricted_signal else "unclassified_action"
+          )
 
           ADMIN_UI_INSPECTION_SOP = [
               ("ADM-01","استلام التكليف والتحقق من النطاق","تحقق من Request ID والنطاق والقرارات والقيود؛ الفحص لشاشة الإدارة فقط.","سجل النطاق والاستثناءات."),
@@ -636,6 +642,7 @@ jobs:
                   f"- Cost estimate: {COST_ESTIMATE}; actual cost: UNAVAILABLE unless supported by billing evidence.",
                   f"- Acceptance criteria: {TASK_ACCEPTANCE or 'MISSING'}",
                   f"- Restricted action declared/detected: {str(restricted_signal)}; authority result: {'RESTRICTED_APPROVAL_REQUIRED' if restricted_signal else 'AUTHORITY_NOT_YET_VERIFIED'}.",
+                  f"- Founder-by-Exception authority: Level {AUTHORITY_ASSESSMENT.level} / {AUTHORITY_ASSESSMENT.disposition}; {AUTHORITY_ASSESSMENT.reason}",
                   f"- Missing/clarification fields: {', '.join(missing_fields) if missing_fields else 'NONE DETECTED BY FIELD CHECK'}.",
                   f"- Intake result: **{intake_status}**; request state: **{initial_state}**.",
                   "- Decision: NOT_APPROVED_FOR_PLANNING; NOT_APPROVED_FOR_EXECUTION.",
