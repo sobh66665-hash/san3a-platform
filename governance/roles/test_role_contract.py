@@ -91,6 +91,14 @@ class RoleContractTests(unittest.TestCase):
         result.update({"status":"COMPLETED","next_owner":"results_monitor"})
         self.assertIn("COMPLETION_REQUIRES_EVIDENCE",validate_result("qa_manager",result))
 
+    def test_completion_status_is_allowed_and_requires_evidence(self):
+        result={key:"ok" for key in ROLES["qa_manager"][2]}
+        result.update({"status":"COMPLETED","next_owner":"results_monitor"})
+        self.assertNotIn("INVALID_RESULT_STATUS",validate_result("qa_manager",result))
+        self.assertIn("COMPLETION_REQUIRES_EVIDENCE",validate_result("qa_manager",result))
+        result["evidence_refs"]=["test-log://qa-run"]
+        self.assertEqual(validate_result("qa_manager",result),[])
+
     def test_self_acceptance_rejected(self):
         result={key:"ok" for key in ROLES["executor"][2]}
         result.update({"status":"SUBMITTED","next_owner":"qa_manager","self_accepted":True})
