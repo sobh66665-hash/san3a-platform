@@ -1,0 +1,32 @@
+name: Public Issue Guard Tests
+
+on:
+  push:
+    branches:
+      - security/restrict-public-issue-workflow-2026-12-29
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/daily-repository-activity.yml"
+      - ".github/workflows/public-issue-guard-tests.yml"
+      - "tests/test_public_issue_workflow_guard.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-issue-guard-tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 1
+      - name: Validate public issue event guard
+        run: python3 -m unittest discover -s tests -p 'test_public_issue_workflow_guard.py' -v
