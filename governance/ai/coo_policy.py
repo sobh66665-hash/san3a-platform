@@ -115,3 +115,8 @@ def verify_chain(events: list[Mapping[str, str]]) -> bool:
             return False
         previous = expected
     return True
+
+
+def is_intake_issue(issue: Mapping[str, Any]) -> bool:
+    """Accept GitHub Issues only; pull requests also emit issue_comment events."""
+    return isinstance(issue, Mapping) and bool(issue.get("number")) and not bool(issue.get("pull_request"))
