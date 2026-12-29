@@ -49,6 +49,7 @@ If the two axes conflict, stop the affected action and escalate; do not resolve 
 | REF-LEGAL | Applicable legal/contractual obligations | Approved legal/commercial records and qualified counsel advice where required | Jurisdiction/scope-specific; not established by this registry | Do not make legal conclusions from drafts; escalate material legal uncertainty. |
 | REF-REQUEST | Original request and intake receipt | Request-specific GitHub Issue and history | Per-request | Primary evidence of requested work and stated restrictions; not an approval source. |
 | REF-TECH-EVIDENCE | Source, tests, PRs, workflow runs and commits | Request-linked GitHub artifacts | Per-request/current revision | Proves repository/workflow state only; not automatically live application behavior. |
+| REF-INTAKE-WORKFLOW | San3a Intake Controller / COO decision workflow | `.github/workflows/daily-repository-activity.yml` on `main`; observed blob SHA `fb60960bc93ad4250d1a6e1eb6ddac4d4b3a70bf`; latest inspected main commit `944e2a7a70f59a1e4f738d3c327d3ccb61d72728` | Current source inspected 2026-12-29; successful run `52487393963` inspected; workflow reports multiple controls NOT_IMPLEMENTED | Authoritative evidence for current GitHub Actions implementation only. Current source review found negation-regex escaping, stale/unauthenticated receipt checks, missing event idempotency, and OWNER/business-role conflation. Draft remediation is not live until merged through separate approval. |
 
 ## 4. Notion source pinning requirements
 
