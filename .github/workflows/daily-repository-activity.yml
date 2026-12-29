@@ -1,0 +1,112 @@
+name: Daily Repository Activity Report
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+concurrency:
+  group: daily-repository-activity
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Collect read-only repository evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate activity report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, urllib.request, urllib.error
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          now = datetime.datetime.now(datetime.timezone.utc)
+          since = (now - datetime.timedelta(days=1)).isoformat().replace("+00:00", "Z")
+          headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"}
+
+          def get(path):
+              req = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=15) as response:
+                      return json.load(response)
+              except Exception as exc:
+                  return {"_error": str(exc)}
+
+          commits = get("commits?per_page=100&since=" + since)
+          pulls = get("pulls?state=all&sort=updated&direction=desc&per_page=100")
+          runs = get("actions/runs?per_page=30")
+
+          lines = [
+              "# Daily Repository Activity Report",
+              "",
+              f"- Repository: `{repo}`",
+              f"- Generated: {now.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+              "- Report type: **Repository activity evidence — not an independent AI-agent report**",
+              "- Agent-authored report: **MISSING unless separately evidenced**",
+              "- Execution cost: **UNAVAILABLE** (GitHub Actions usage not measured by this job)",
+              "",
+              "## Commits in the last 24 hours",
+          ]
+
+          if isinstance(commits, list):
+              if commits:
+                  for c in commits:
+                      msg = c.get("commit", {}).get("message", "").splitlines()[0]
+                      lines.append(f"- [{c.get('sha','')[:7]}] {msg} — {c.get('html_url','')}")
+              else:
+                  lines.append("- No commits found.")
+          else:
+              lines.append(f"- UNAVAILABLE: {commits.get('_error', 'API response error')}")
+
+          lines += ["", "## Recently updated pull requests"]
+          if isinstance(pulls, list):
+              recent = [p for p in pulls if p.get("updated_at", "") >= since]
+              if recent:
+                  for p in recent:
+                      lines.append(f"- #{p['number']} {p['title']} — {p['state']} — {p['html_url']}")
+              else:
+                  lines.append("- No recently updated pull requests found.")
+          else:
+              lines.append(f"- UNAVAILABLE: {pulls.get('_error', 'API response error')}")
+
+          lines += ["", "## Recent workflow runs"]
+          run_items = runs.get("workflow_runs") if isinstance(runs, dict) else None
+          if isinstance(run_items, list):
+              if run_items:
+                  for r in run_items:
+                      lines.append(f"- {r.get('name','(unnamed)')} — {r.get('status')} / {r.get('conclusion') or 'in progress'} — {r.get('html_url','')}")
+              else:
+                  lines.append("- No workflow runs returned.")
+          else:
+              lines.append(f"- UNAVAILABLE: {runs.get('_error', 'API response error') if isinstance(runs, dict) else 'Unexpected API response'}")
+
+          lines += [
+              "",
+              "## Verification and limitations",
+              "- This report records GitHub repository metadata only; it does not prove that an agent performed work.",
+              "- Tests and acceptance evidence are not inferred from commits; inspect the linked workflow runs and PR checks.",
+              "- Proposed work and work outside GitHub are not visible here.",
+              "- Missing independent agent report remains **MISSING**, not 'no work'.",
+              "- No repository files, database, production systems, or external services were modified by this reporting step.",
+              "",
+          ]
+          os.makedirs("report", exist_ok=True)
+          with open("report/daily-repository-activity.md", "w", encoding="utf-8") as f:
+              f.write("\n".join(lines))
+          PY
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-repository-activity
+          path: report/daily-repository-activity.md
+          retention-days: 30
