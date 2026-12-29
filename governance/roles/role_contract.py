@@ -40,7 +40,7 @@ PROCEDURE_OWNER = {
 RESTRICTED = {"production_write","database_schema_change","migration","auth_rls_change","secret_change","permission_change","deployment","paid_api","lovable_credit","financial_transaction","external_legal_commitment"}
 ALLOWED_ACTIONS = {"read_only_inspection","documentation_change","test_execution","local_code_change","github_branch_commit","github_pr_comment"}
 APPROVAL_STATES = {"RECEIVED","APPROVED_FOR_PLANNING","EXECUTION_AUTHORIZED","NOT_REQUIRED","BLOCKED","REJECTED"}
-RESULT_STATES = {"RECEIVED","VALIDATING","READY","IN_PROGRESS","BLOCKED","SUBMITTED","UNDER_REVIEW","RETURNED_FOR_CORRECTION","ACCEPTED","CLOSED","REJECTED","UNAVAILABLE"}
+RESULT_STATES = {"RECEIVED","VALIDATING","READY","IN_PROGRESS","BLOCKED","SUBMITTED","UNDER_REVIEW","RETURNED_FOR_CORRECTION","ACCEPTED","COMPLETED","CLOSED","REJECTED","UNAVAILABLE"}
 
 def _nonempty(value):
     return value is not None and value != "" and value != [] and value != {}
