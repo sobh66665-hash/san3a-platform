@@ -5,6 +5,8 @@ on:
     - cron: "0 7 * * *"
   issues:
     types: [opened, reopened]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
     inputs:
       request_type:
@@ -66,7 +68,7 @@ jobs:
           TASK_TITLE = os.environ.get("TASK_TITLE", "")
           TASK_DESCRIPTION = os.environ.get("TASK_DESCRIPTION", "")
           EVENT_PAYLOAD = {}
-          if EVENT_NAME == "issues":
+          if EVENT_NAME in ("issues", "issue_comment"):
               try:
                   with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as event_file:
                       EVENT_PAYLOAD = json.load(event_file)
@@ -132,6 +134,125 @@ jobs:
               except Exception as exc:
                   return {"_error": str(exc)}
 
+          def api_write(path, payload):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{REPO}/{path}",
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers={**HEADERS, "Content-Type": "application/json"},
+                  method="POST")
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  return json.load(response)
+
+          COO_DECISION_RESULT = None
+          if EVENT_NAME == "issue_comment" and ISSUE_NUMBER:
+              command_text = (COMMENT.get("body") or "").strip()
+              first_line = command_text.splitlines()[0].strip().lower() if command_text else ""
+              commands = {
+                  "/coo approve": "APPROVED_FOR_PLANNING",
+                  "/coo return": "RETURNED_FOR_CORRECTION",
+                  "/coo block": "BLOCKED",
+                  "/coo hold": "ON_HOLD",
+                  "/coo reject": "REJECTED",
+                  "/coo duplicate": "DUPLICATE",
+                  "/coo escalate": "ESCALATED_TO_FOUNDER",
+              }
+              decision = commands.get(first_line)
+              if decision:
+                  if AUTHOR_ASSOCIATION != "OWNER":
+                      COO_DECISION_RESULT = "REJECTED: only the verified repository owner may issue a COO decision command."
+                  elif ISSUE.get("state") != "open":
+                      COO_DECISION_RESULT = "REJECTED: the request issue must be open before a decision."
+                  else:
+                      fields = {}
+                      for raw_line in command_text.splitlines()[1:]:
+                          if ":" in raw_line:
+                              key, value = raw_line.split(":", 1)
+                              fields[key.strip().lower()] = value.strip()
+                      reason = fields.get("reason", "")
+                      if decision == "APPROVED_FOR_PLANNING":
+                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted"]
+                          missing = [key for key in required if not fields.get(key)]
+                          restricted_value = fields.get("restricted", "").lower()
+                          if missing:
+                              COO_DECISION_RESULT = "REJECTED: approval package incomplete; missing " + ", ".join(missing) + "."
+                          elif not (restricted_value == "not_required" or restricted_value.startswith("approved:")):
+                              COO_DECISION_RESULT = "REJECTED: restricted must be NOT_REQUIRED or APPROVED: <separate approval evidence reference>."
+                          else:
+                              existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
+                              existing = existing_comments if isinstance(existing_comments, list) else []
+                              prior_handover = any("PLANNING HANDOVER CREATED:" in (item.get("body") or "") for item in existing)
+                              if prior_handover:
+                                  COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
+                              else:
+                                  parent_url = ISSUE.get("html_url", f"https://github.com/{REPO}/issues/{ISSUE_NUMBER}")
+                                  handover_body = "\n".join([
+                                      f"# San3a Planning Handover — SAN3A-ISSUE-{ISSUE_NUMBER}",
+                                      "",
+                                      f"- Parent request: #{ISSUE_NUMBER} — {parent_url}",
+                                      f"- Decision: {decision}",
+                                      f"- Decision maker: @{ACTOR} (GitHub author association OWNER)",
+                                      f"- Decision time: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+                                      "- Handover boundary: planning only; no implementation or execution authorization.",
+                                      "",
+                                      "## Approved planning scope", fields["scope"],
+                                      "",
+                                      "## Acceptance criteria", fields["acceptance"],
+                                      "",
+                                      "## Risk assessment", fields["risk"],
+                                      "",
+                                      "## Dependencies and conflicts", fields["dependencies"],
+                                      "",
+                                      "## Cost assessment", fields["cost"],
+                                      "",
+                                      "## Evidence references", fields["evidence"],
+                                      "",
+                                      "## Restricted-action gate", fields["restricted"],
+                                      "",
+                                      "## Original request", ISSUE.get("body", "")
+                                  ])
+                                  created = api_write("issues", {
+                                      "title": f"[PLANNING HANDOVER] SAN3A-ISSUE-{ISSUE_NUMBER} — {ISSUE.get('title','San3a request')}",
+                                      "body": handover_body
+                                  })
+                                  handover_url = created.get("html_url", "URL_UNAVAILABLE")
+                                  handover_number = created.get("number", "UNKNOWN")
+                                  api_write(f"issues/{ISSUE_NUMBER}/comments", {
+                                      "body": "\n".join([
+                                          "## COO decision: APPROVED_FOR_PLANNING",
+                                          f"- Request: SAN3A-ISSUE-{ISSUE_NUMBER}",
+                                          f"- Decision maker: @{ACTOR}",
+                                          f"- Timestamp: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+                                          f"- Planning handover created: #{handover_number} — {handover_url}",
+                                          "- Status: HANDED_OVER for planning only.",
+                                          "- This does NOT authorize implementation, paid services, Lovable credits, production, database, Auth or RLS changes."
+                                      ])
+                                  })
+                                  COO_DECISION_RESULT = f"APPROVED_FOR_PLANNING; planning handover #{handover_number} created: {handover_url}"
+                      else:
+                          if not reason:
+                              COO_DECISION_RESULT = f"REJECTED: {decision} requires a non-empty reason: add a line 'reason: ...'."
+                          elif decision == "DUPLICATE" and not fields.get("duplicate_of"):
+                              COO_DECISION_RESULT = "REJECTED: DUPLICATE requires 'duplicate_of: <issue URL or Request ID>'."
+                          else:
+                              api_write(f"issues/{ISSUE_NUMBER}/comments", {
+                                  "body": "\n".join([
+                                      f"## COO decision: {decision}",
+                                      f"- Request: SAN3A-ISSUE-{ISSUE_NUMBER}",
+                                      f"- Decision maker: @{ACTOR}",
+                                      f"- Timestamp: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+                                      f"- Reason: {reason}",
+                                      f"- Duplicate reference: {fields.get('duplicate_of','N/A')}",
+                                      "- No implementation or execution is authorized by this decision."
+                                  ])
+                              })
+                              COO_DECISION_RESULT = f"RECORDED: {decision}; reason and actor recorded."
+                  if COO_DECISION_RESULT and not COO_DECISION_RESULT.startswith("APPROVED_FOR_PLANNING") and not COO_DECISION_RESULT.startswith("RECORDED:"):
+                      try:
+                          api_write(f"issues/{ISSUE_NUMBER}/comments", {"body": "## COO decision gate\n\n" + COO_DECISION_RESULT})
+                      except Exception as exc:
+                          print(f"COO_DECISION_FEEDBACK_FAILED: {exc}")
+                  print("COO_DECISION_RESULT: " + str(COO_DECISION_RESULT or "NO_COMMAND"))
+
           commits = api("commits?per_page=100&since=" + SINCE)
           pulls = api("pulls?state=all&sort=updated&direction=desc&per_page=100")
           runs = api("actions/runs?per_page=40")
@@ -142,7 +263,7 @@ jobs:
               f"- Generated: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
               "- Control mode: GitHub Actions evidence collection; **not an autonomous AI-agent runtime**.",
               "- Project scope: San3a only.",
-              "- Permissions: read-only contents, pull requests and Actions metadata.",
+              "- Permissions: read-only contents, pull requests and Actions metadata; issue intake/COO decision comments and planning handover creation require issues:write.",
               "- Lovable credits: **0 authorized / 0 used by this workflow**.",
               "- Paid APIs and external paid services: **not invoked**.",
               "",
@@ -151,11 +272,14 @@ jobs:
           # Task Intake SOP v1.1 — operational rules and bounded state machine.
           # This is a per-run intake processor, not a persistent registry or execution engine.
           ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
-          ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME == "issues" else {}
+          ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME in ("issues", "issue_comment") else {}
           ISSUE_NUMBER = ISSUE.get("number")
-          AUTHOR_ASSOCIATION = ISSUE.get("author_association", "")
+          COMMENT = EVENT_PAYLOAD.get("comment", {}) if EVENT_NAME == "issue_comment" else {}
+          AUTHOR_ASSOCIATION = (COMMENT.get("author_association", "") if EVENT_NAME == "issue_comment" else ISSUE.get("author_association", ""))
           if EVENT_NAME == "issues":
               ACTOR = (ISSUE.get("user") or {}).get("login", ACTOR)
+          elif EVENT_NAME == "issue_comment":
+              ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
           SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
           REQUESTER_ROLE = ("Founder" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
           PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
