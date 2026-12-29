@@ -8,100 +8,11 @@ on:
   workflow_dispatch:
     inputs:
       request_type:
-        description: "Choose daily evidence report or register a new San3a task"
+        description: "Daily report only. Submit a new San3a task by opening one GitHub Issue and describing it in plain language."
         required: true
         type: choice
-        options: [daily_report, new_task]
+        options: [daily_report]
         default: daily_report
-      task_title:
-        description: "Short task title (required for new_task)"
-        required: false
-        type: string
-      source_channel:
-        description: "Origin channel for the request"
-        required: false
-        type: choice
-        options: [workflow_dispatch, founder_directive, coo_directive, agent_report, monitoring_alert, test_result]
-        default: workflow_dispatch
-      requester_role:
-        description: "Claimed requester role; verified separately"
-        required: false
-        type: choice
-        options: [Founder, COO, San3a_Agent, Domain_Reviewer, Intake_Controller, Specialist, Monitoring_System, Other]
-        default: Founder
-      parent_request_id:
-        description: "Parent request ID for follow-up, change or sub-request"
-        required: false
-        type: string
-      affected_component:
-        description: "San3a component or journey affected"
-        required: false
-        type: string
-      scope_in:
-        description: "What is included in the request"
-        required: false
-        type: string
-      scope_out:
-        description: "What is explicitly excluded"
-        required: false
-        type: string
-      dependencies:
-        description: "Known dependencies, conflicts or prerequisite requests"
-        required: false
-        type: string
-      evidence_refs:
-        description: "Evidence links or references; do not include secrets or sensitive data"
-        required: false
-        type: string
-      risk_context:
-        description: "Known user, security, privacy, data, operational or rollback risks"
-        required: false
-        type: string
-      cost_estimate:
-        description: "Estimate and basis, or write UNAVAILABLE"
-        required: false
-        type: string
-      task_description:
-        description: "Problem, requested outcome and context"
-        required: false
-        type: string
-      workstream:
-        description: "Owning workstream"
-        required: false
-        type: choice
-        options:
-          - Product & journeys
-          - UX & accessibility
-          - Quality assurance
-          - Security & privacy
-          - Database reliability
-          - Backup & recovery
-          - Operations & support
-          - Cost & capacity
-          - Market & product learning
-          - Commercial & legal
-          - Governance & reporting
-          - Change control
-      priority:
-        description: "Requested priority; COO triage may change it"
-        required: false
-        type: choice
-        options: [P0, P1, P2]
-        default: P1
-      acceptance_criteria:
-        description: "How will the result be verified and accepted?"
-        required: false
-        type: string
-      requested_by:
-        description: "Requester or originating role"
-        required: false
-        type: string
-        default: Founder
-      requires_restricted_action:
-        description: "Requires Lovable credits, paid APIs, secrets, production or protected data changes?"
-        required: false
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -614,7 +525,15 @@ jobs:
                   duplicate_note = "Possible similar open requests: " + ", ".join(f"#{d.get('number')} {d.get('html_url')}" for d in dupes[:5])
               else:
                   duplicate_note = "No exact-title open duplicate found (semantic similarity is not guaranteed)."
-              status_line = f"**Intake status:** {intake_status}  \\n**Request ID:** {request_id}  \\n**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).  \\n**Next:** COO triage; this registration is not approval for planning or execution.  \\n**Duplicate check:** {duplicate_note}  \\n**Original request:** preserved in this issue body.  \\n**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
+              status_line = "\\n".join([
+                  f"**Intake status:** {intake_status}",
+                  f"**Request ID:** {request_id}",
+                  f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).",
+                  "**Next:** COO triage; this registration is not approval for planning or execution.",
+                  f"**Duplicate check:** {duplicate_note}",
+                  "**Original request:** preserved in this issue body.",
+                  "**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
+              ])
               comment_body = "San3a Intake Controller — automatic receipt\\n\\n" + status_line
               try:
                   post_req = urllib.request.Request(
