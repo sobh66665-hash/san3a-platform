@@ -221,7 +221,11 @@ jobs:
                                       "## Restricted-action gate", fields["restricted"],
                                       "",
                                       "## Original request", ISSUE.get("body", "")
-                                  ])
+                                  ] + ([
+                                      "",
+                                      "## Detailed specialist SOP — Administration UI inspection",
+                                      *[f"### {sid} — {activity}\\n{procedure}\\n**Evidence:** {output}" for sid, activity, procedure, output in ADMIN_UI_INSPECTION_SOP]
+                                  ] if ("admin" in ISSUE.get("title","").lower() or "administration" in ISSUE.get("title","").lower() or "الإدارة" in ISSUE.get("title","") or "ادارة" in ISSUE.get("title","")) else []))
                                   created = api_write("issues", {
                                       "title": f"[PLANNING HANDOVER] SAN3A-ISSUE-{ISSUE_NUMBER} — {ISSUE.get('title','San3a request')}",
                                       "body": handover_body
@@ -357,7 +361,37 @@ jobs:
               "استهلاك رصيد lovable", "تعديل قاعدة البيانات", "تغيير قاعدة البيانات",
               "تعديل الإنتاج", "النشر للإنتاج", "تغيير صلاحيات"
           ]
-          restricted_signal = declared_restricted or any(phrase in text_to_scan for phrase in restricted_action_phrases)
+          def phrase_is_positive_request(text, phrase):
+              # Explicitly negated phrases are constraints, not requests to perform the action.
+              import re
+              for match in re.finditer(re.escape(phrase), text):
+                  prefix = text[max(0, match.start()-48):match.start()]
+                  negation_patterns = [
+                      r"\\bno\\s+(?:more\\s+)?$", r"\\bnot\\s+(?:to\\s+)?$", r"\\bwithout\\s+$",
+                      r"\\bdo\\s+not\\s+(?:try\\s+to\\s+)?$", r"\\bmust\\s+not\\s+$",
+                      r"\\bnever\\s+$", r"\\bprohibit(?:ed)?\\s+(?:from\\s+)?$",
+                      r"لا\\s*$", r"عدم\\s*$", r"دون\\s*$", r"بدون\\s*$",
+                      r"منع\\s*$", r"يحظر\\s*$", r"لا\\s+(?:تحاول|تحاولوا|يتم|تقم|تقوم|تقوموا)\\s+(?:ب)?$",
+                  ]
+                  if not any(re.search(pattern, prefix) for pattern in negation_patterns):
+                      return True
+              return False
+          restricted_signal = declared_restricted or any(phrase_is_positive_request(text_to_scan, phrase) for phrase in restricted_action_phrases)
+
+          ADMIN_UI_INSPECTION_SOP = [
+              ("ADM-01","استلام التكليف والتحقق من النطاق","تحقق من Request ID والنطاق والقرارات والقيود؛ الفحص لشاشة الإدارة فقط.","سجل النطاق والاستثناءات."),
+              ("ADM-02","تحديد بيئة الفحص","حدد رابط البيئة وإصدار التطبيق وحساب الاختبار المصرح؛ إن لم تتوفر، سجل NOT_VERIFIED. لا تطلب كلمات مرور في Issue.","البيئة والإصدار وطريقة الوصول أو سبب عدم التوفر."),
+              ("ADM-03","حدود الوصول والأدوار","تحقق قراءةً من الأدوار وما يظهر لكل دور؛ لا تغيّر الأدوار أو الصلاحيات ولا تحاول تجاوز المصادقة.","مصفوفة الدور × الشاشة/الوظيفة."),
+              ("ADM-04","الدخول والوصول","ابدأ من نقطة الدخول المعتمدة وسجل المسار وإعادة التوجيه ورسائل السماح/الرفض.","خطوات الوصول والنتائج."),
+              ("ADM-05","جرد الشاشة","احصر العناوين والأقسام والبطاقات والجداول والفلاتر والبحث والقوائم والإجراءات المتاحة.","خريطة عناصر الشاشة ووظيفة كل عنصر."),
+              ("ADM-06","التنقل والروابط","اختبر التنقل والعودة والروابط الآمنة، وسجل الصفحة الحالية والوجهة والنتيجة.","جدول من/إلى/النتيجة."),
+              ("ADM-07","الأزرار والتغذية الراجعة","افحص حالات التمكين والتعطيل والتحميل والتأكيد. لا تضغط إجراءً قد يغير بيانات أو يرسل إشعارًا أو ينفذ معاملة.","قائمة الأزرار وحالتها ومخاطر التفاعل."),
+              ("ADM-08","حالات الواجهة","تحقق من loading وempty وerror وsuccess ببيانات اختبار موجودة فقط؛ لا تنشئ بيانات إنتاجية.","دليل لكل حالة أو NOT_VERIFIED."),
+              ("ADM-09","العربية وRTL","راجع الاتجاه والمحاذاة والأرقام والأيقونات والنماذج والجداول والنصوص المختلطة.","ملاحظات RTL ومواضعها."),
+              ("ADM-10","الاستجابة وإمكانية الوصول","افحص عروض الهاتف واللوحي وسطح المكتب المتاحة ولوحة المفاتيح والتركيز والتسميات والتباين.","مصفوفة العرض ونتائج اختبارات الوصول."),
+              ("ADM-11","إعادة الإنتاج وتصنيف العيوب","سجل خطوات إعادة الإنتاج والمتوقع/الفعلي والتكرار والأثر والشدة P0-P3 والدليل؛ افصل الملاحظة عن الاستنتاج.","سجل عيوب قابل لإعادة الاختبار."),
+              ("ADM-12","المراجعة والتقرير","ارفع التقرير لمدير المجال ثم San3a Agent؛ المراجع المستقل يرفع مباشرة إلى COO.","تقرير مؤرخ يتضمن المنفذ والمراجع والاختبارات والعوائق والتكلفة أو UNAVAILABLE.")
+          ]
           request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME == "issues" and ISSUE_NUMBER else f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
           missing_fields = []
           if title_missing: missing_fields.append("title")
@@ -517,6 +551,11 @@ jobs:
           else:
               lines += ["", "## 1. Task Intake", "- No new task submitted in this run.", "- The Task Intake SOP and authority chain remain defined in this workflow; no request state is created on scheduled report runs."]
 
+          if EVENT_NAME == "issues" and ("admin" in TASK_TITLE.lower() or "administration" in TASK_TITLE.lower() or "الإدارة" in TASK_TITLE or "ادارة" in TASK_TITLE):
+              lines += ["", "### Detailed specialist SOP — Administration UI inspection", "| Step | Procedure | Required evidence |", "|---|---|---|"]
+              for sid, activity, procedure, output in ADMIN_UI_INSPECTION_SOP:
+                  lines.append(f"| {sid} — {activity} | {procedure} | {output} |")
+              lines += ["", "**Reporting chain:** Specialist → Domain Manager → San3a Agent → COO. Independent Reviewer reports directly to COO. Inspection only; no application changes."]
           lines += [
               "", "## 2. Lifecycle control map",
               "| Stage | Stage | Operating control | Current gate status |",
