@@ -411,7 +411,20 @@ jobs:
           elif EVENT_NAME == "issue_comment":
               ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
           SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
-          REQUESTER_ROLE = ("Repository Owner — business role unverified" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          # GitHub author association is not a business-role or delegated-authority mapping.
+          REQUESTER_ROLE = "UNVERIFIED" if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          REQUESTER_ROLE_VERIFICATION = "UNVERIFIED — no approved business-role mapping is configured in this workflow"
+          def resolve_requester_identity(event_name, actor, requested_by, issue_user_login=""):
+              """Resolve identity only from an authenticated event actor; never infer business role."""
+              if event_name == "issues":
+                  identity = (issue_user_login or "").strip() or (actor or "").strip()
+                  source = "authenticated_issue_author" if (issue_user_login or "").strip() else "authenticated_event_actor_fallback"
+                  return identity, source
+              requested = (requested_by or "").strip()
+              authenticated_actor = (actor or "").strip()
+              if requested and authenticated_actor and requested.lower() == authenticated_actor.lower():
+                  return requested, "authenticated_workflow_dispatch_actor"
+              return "", "missing_or_mismatched_requester_identity"
           PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
           COMPONENT = os.environ.get("TASK_COMPONENT", "").strip()
           SCOPE_IN = os.environ.get("TASK_SCOPE_IN", "").strip()
@@ -448,9 +461,11 @@ jobs:
           desc_missing = not TASK_DESCRIPTION.strip()
           criteria_missing = not TASK_ACCEPTANCE.strip()
           scope_missing = not SCOPE_IN or not SCOPE_OUT
+          TASK_REQUESTED_BY, REQUESTER_IDENTITY_SOURCE = resolve_requester_identity(
+              EVENT_NAME, ACTOR, TASK_REQUESTED_BY, (ISSUE.get("user") or {}).get("login", "")
+          )
           if EVENT_NAME == "issues":
-              TASK_REQUESTED_BY = ACTOR
-              # GitHub's OWNER author_association is used only as repository-owner identity evidence.
+              # The issue author is the requester identity; GitHub OWNER association does not verify a business role.
               SCOPE_IN = SCOPE_IN or "To be clarified during COO triage from the request text."
               SCOPE_OUT = SCOPE_OUT or "Excluded actions require separate explicit approval."
               DEPENDENCIES = DEPENDENCIES or "Not yet assessed; assigned during triage."
@@ -459,7 +474,9 @@ jobs:
               COMPONENT = COMPONENT or "To be classified during triage."
               TASK_ACCEPTANCE = TASK_ACCEPTANCE or "Acceptance criteria to be derived and confirmed during triage; requester is not required to prefill."
           criteria_missing = not TASK_ACCEPTANCE.strip()
-          requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
+          requester_identity_known = bool(TASK_REQUESTED_BY.strip())
+          # Identity completeness and business-role verification are separate controls.
+          # An authenticated requester may reach COO triage while role/authority remains UNVERIFIED.
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
@@ -521,7 +538,7 @@ jobs:
 
           # A GitHub actor proves only the authenticated account that dispatched the run;
           # it does not prove the business role claimed in requester_role.
-          source_status = "SOURCE_AUTHENTICATED_ROLE_UNVERIFIED" if source_authenticated else "SOURCE_UNVERIFIED"
+          source_status = "SOURCE_AUTHENTICATED_ROLE_UNVERIFIED" if source_authenticated and requester_identity_known else "SOURCE_UNVERIFIED"
           completeness = "INCOMPLETE" if title_missing or desc_missing else ("NEEDS_CLARIFICATION" if missing_fields else "COMPLETE")
           if not GOVERNANCE_ASSETS_READY:
               intake_status = "BLOCKED — GOVERNANCE_OR_REFERENCE_ASSETS_UNAVAILABLE"
@@ -529,8 +546,8 @@ jobs:
           elif restricted_signal:
               intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
               initial_state = "BLOCKED"
-          elif not source_authenticated or not requester_known:
-              intake_status = "SOURCE_UNVERIFIED — authenticated account exists, but requester business role/authority is not verified"
+          elif not source_authenticated or not requester_identity_known:
+              intake_status = "SOURCE_UNVERIFIED — authenticated requester identity is missing or mismatched; business role/authority remains UNVERIFIED"
               initial_state = "SOURCE_VERIFICATION"
           elif completeness == "INCOMPLETE":
               intake_status = "INCOMPLETE — essential title/description missing"
@@ -555,6 +572,11 @@ jobs:
               if coo: return "READY_FOR_COO_TRIAGE"
               return "VALIDATION_PENDING"
           INTAKE_TESTS = [
+              ("issue author identity resolves from authenticated issue payload", resolve_requester_identity("issues", "fallback-user", "Unknown", "issue-author")[0], "issue-author"),
+              ("issue actor fallback resolves when issue user login is absent", resolve_requester_identity("issues", "authenticated-actor", "Unknown", "")[0], "authenticated-actor"),
+              ("dispatch requester must match authenticated actor", resolve_requester_identity("workflow_dispatch", "actor-one", "actor-two")[0], ""),
+              ("dispatch requester matching authenticated actor is accepted", resolve_requester_identity("workflow_dispatch", "actor-one", "ACTOR-ONE")[0], "ACTOR-ONE"),
+              ("OWNER association alone does not verify business role", REQUESTER_ROLE_VERIFICATION.startswith("UNVERIFIED"), True),
               ("COO approver unset blocks decision", coo_approver_matches("sobh66665-hash", ""), False),
               ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
               ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
@@ -615,8 +637,9 @@ jobs:
                   f"- Durable intake record: GitHub Issue #{ISSUE_NUMBER} ({ISSUE.get('html_url', 'unavailable')})" if ISSUE_NUMBER else "- Durable intake record: run artifact only.",
                   f"- Parent Request ID: {PARENT_ID or 'NONE'}",
                   f"- GitHub authenticated actor: {ACTOR}",
-                  f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
-                  f"- Authenticated GitHub actor: {ACTOR}; repository-owner association: {AUTHOR_ASSOCIATION}; business-role verification: UNVERIFIED (separate mapping required).",
+                  f"- Requester identity: {TASK_REQUESTED_BY or 'Unknown'} / identity source: {REQUESTER_IDENTITY_SOURCE}",
+                  f"- Claimed requester role: {REQUESTER_ROLE}; role verification: {REQUESTER_ROLE_VERIFICATION}.",
+                  f"- Authenticated GitHub actor: {ACTOR}; repository-owner association: {AUTHOR_ASSOCIATION}; association is not business-role evidence.",
                   f"- Source channel: {SOURCE_CHANNEL}; verification: {source_status}",
                   f"- Received at: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                   "- Project: San3a (this intake workflow is scoped to San3a only).",
