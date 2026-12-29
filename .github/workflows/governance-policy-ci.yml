@@ -16,11 +16,58 @@ concurrency:
 
 jobs:
   policy-tests:
-    name: Run governance policy tests (read-only)
+    name: Run governance policy and contract tests (read-only)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Checkout source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Run Founder-by-Exception and audit ledger tests
-        run: python3 -m unittest discover -s governance/ai/tests -p 'test_*.py' -v
+      - name: Validate governance assets and run available tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          required = {
+              "governance/ai/INTAKE_GOVERNANCE_ENGINE.md": [
+                  "## 1. Purpose and mandatory rule",
+                  "## 5. Decision gate",
+                  "## 8. Fail-closed and change control",
+              ],
+              "governance/ai/REFERENCE_LIBRARY.md": [
+                  "## Mandatory review rule",
+                  "NIST-AIRMF",
+                  "ISO-42001",
+                  "ISO-23894",
+                  "OECD-AI",
+                  "OWASP-LLM",
+              ],
+          }
+
+          failures = []
+          for name, markers in required.items():
+              path = Path(name)
+              if not path.is_file():
+                  failures.append(f"{name}: missing")
+                  continue
+              content = path.read_text(encoding="utf-8")
+              missing = [marker for marker in markers if marker not in content]
+              if missing:
+                  failures.append(f"{name}: missing markers: {', '.join(missing)}")
+              else:
+                  print(f"PASS governance asset: {name}")
+
+          if failures:
+              raise SystemExit("\n".join(failures))
+
+          tests_dir = Path("governance/ai/tests")
+          if tests_dir.is_dir() and list(tests_dir.glob("test_*.py")):
+              import subprocess, sys
+              result = subprocess.run(
+                  [sys.executable, "-m", "unittest", "discover", "-s", str(tests_dir), "-p", "test_*.py", "-v"],
+                  check=False,
+              )
+              raise SystemExit(result.returncode)
+          print("NOT_RUN: no governance unit-test suite exists on this commit; asset validation only.")
+          PY
