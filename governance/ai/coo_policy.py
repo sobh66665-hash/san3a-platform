@@ -10,6 +10,8 @@ from hashlib import sha256
 import json
 from typing import Any, Mapping
 
+GOVERNANCE_ENGINE_VERSION = "1.1.0"
+
 LEVEL_A = {
     "read_only_inspection", "research", "analysis", "report_generation",
     "free_local_test", "documentation_draft", "task_decomposition",
