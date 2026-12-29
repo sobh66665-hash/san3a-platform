@@ -293,6 +293,7 @@ jobs:
               RISK_CONTEXT = RISK_CONTEXT or "Initial risk screening pending; no execution authorized by intake."
               COMPONENT = COMPONENT or "To be classified during triage."
               TASK_ACCEPTANCE = TASK_ACCEPTANCE or "Acceptance criteria to be derived and confirmed during triage; requester is not required to prefill."
+          criteria_missing = not TASK_ACCEPTANCE.strip()
           requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
           requester_role_verified = (AUTHOR_ASSOCIATION == "OWNER") if EVENT_NAME == "issues" else False
