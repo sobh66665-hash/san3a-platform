@@ -4,6 +4,58 @@ on:
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
+    inputs:
+      request_type:
+        description: "Choose daily evidence report or register a new San3a task"
+        required: true
+        type: choice
+        options: [daily_report, new_task]
+        default: daily_report
+      task_title:
+        description: "Short task title (required for new_task)"
+        required: false
+        type: string
+      task_description:
+        description: "Problem, requested outcome and context"
+        required: false
+        type: string
+      workstream:
+        description: "Owning workstream"
+        required: false
+        type: choice
+        options:
+          - Product & journeys
+          - UX & accessibility
+          - Quality assurance
+          - Security & privacy
+          - Database reliability
+          - Backup & recovery
+          - Operations & support
+          - Cost & capacity
+          - Market & product learning
+          - Commercial & legal
+          - Governance & reporting
+          - Change control
+      priority:
+        description: "Requested priority; COO triage may change it"
+        required: false
+        type: choice
+        options: [P0, P1, P2]
+        default: P1
+      acceptance_criteria:
+        description: "How will the result be verified and accepted?"
+        required: false
+        type: string
+      requested_by:
+        description: "Requester or originating role"
+        required: false
+        type: string
+        default: Founder
+      requires_restricted_action:
+        description: "Requires Lovable credits, paid APIs, secrets, production or protected data changes?"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -24,6 +76,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REQUEST_TYPE: ${{ github.event.inputs.request_type || 'daily_report' }}
+          TASK_TITLE: ${{ github.event.inputs.task_title || '' }}
+          TASK_DESCRIPTION: ${{ github.event.inputs.task_description || '' }}
+          TASK_WORKSTREAM: ${{ github.event.inputs.workstream || 'Unassigned' }}
+          TASK_PRIORITY: ${{ github.event.inputs.priority || 'P1' }}
+          TASK_ACCEPTANCE: ${{ github.event.inputs.acceptance_criteria || '' }}
+          TASK_REQUESTED_BY: ${{ github.event.inputs.requested_by || 'Unknown' }}
+          TASK_RESTRICTED: ${{ github.event.inputs.requires_restricted_action || 'false' }}
+          TASK_RUN_ID: ${{ github.run_id }}
         run: |
           python3 - <<'PY'
           import datetime, json, os, urllib.request, urllib.error
@@ -99,11 +161,40 @@ jobs:
               "| Stage | Stage | Operating control | Current gate status |",
               "|---|---|---|---|"
           ]
+          # Task Intake records a submitted request in this run report only.
+          # It does not approve execution, create an issue, call Lovable, or grant permissions.
+          if EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task":
+              required = [TASK_TITLE.strip(), TASK_DESCRIPTION.strip(), TASK_ACCEPTANCE.strip()]
+              if not all(required):
+                  intake_status = "INCOMPLETE — title, description and acceptance criteria are required"
+              elif TASK_RESTRICTED.strip().lower() == "true":
+                  intake_status = "BLOCKED — restricted action requires separate explicit authorization"
+              else:
+                  intake_status = "RECEIVED — READY_FOR_COO_TRIAGE; not approved for execution"
+              lines += [
+                  "", "## 1. Task Intake — submitted request",
+                  f"- Task reference: SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}",
+                  f"- Requester: {TASK_REQUESTED_BY or 'Unknown'}",
+                  f"- Title: {TASK_TITLE or '(missing)'}",
+                  f"- Description: {TASK_DESCRIPTION or '(missing)'}",
+                  f"- Workstream: {TASK_WORKSTREAM}",
+                  f"- Requested priority: {TASK_PRIORITY} (subject to COO triage)",
+                  f"- Acceptance criteria: {TASK_ACCEPTANCE or '(missing)'}",
+                  f"- Restricted action declared: {TASK_RESTRICTED}",
+                  f"- Intake status: **{intake_status}**",
+                  "- Execution owner: UNASSIGNED pending COO triage.",
+                  "- Approval state: NOT_APPROVED. Intake is not permission to execute.",
+                  "- Persistence: captured in this GitHub Actions run metadata and report artifact; no GitHub Issue is created because permissions remain read-only.",
+                  "- No Lovable prompt, paid API, secret, production, database, auth or RLS action is initiated.",
+              ]
+          else:
+              lines += ["", "## 1. Task Intake", "- No new task submitted in this run."]
+
           for n, name, control in LIFECYCLE:
               lines.append(f"| {n} | {name} | {control} | NOT_VERIFIED — evidence required |")
 
           lines += [
-              "", "## 2. Integrated San3a work backlog",
+              "", "## 3. Integrated San3a work backlog",
               "| ID | Workstream | Item | Priority | Accountable role | Status |",
               "|---|---|---|---|---|---|"
           ]
@@ -119,7 +210,7 @@ jobs:
                     "- Any item requiring Lovable credits, production access, database/schema/auth/RLS changes, secrets, paid APIs or restricted actions is BLOCKED pending separate explicit authorization.",
                     "- No automated deployment, release, merge, production mutation, database mutation or agent execution occurs in this workflow.",
                     "",
-                    "## 3. Repository evidence — last 24 hours"]
+                    "## 4. Repository evidence — last 24 hours"]
           if isinstance(commits, list):
               if commits:
                   for c in commits:
@@ -130,7 +221,7 @@ jobs:
           else:
               lines.append(f"- UNAVAILABLE: {commits.get('_error', 'API response error')}")
 
-          lines += ["", "## 4. Pull request evidence"]
+          lines += ["", "## 5. Pull request evidence"]
           if isinstance(pulls, list):
               recent = [p for p in pulls if p.get("updated_at", "") >= SINCE]
               if recent:
@@ -141,7 +232,7 @@ jobs:
           else:
               lines.append(f"- UNAVAILABLE: {pulls.get('_error', 'API response error')}")
 
-          lines += ["", "## 5. Workflow execution evidence"]
+          lines += ["", "## 6. Workflow execution evidence"]
           run_items = runs.get("workflow_runs") if isinstance(runs, dict) else None
           if isinstance(run_items, list):
               if run_items:
@@ -155,7 +246,7 @@ jobs:
           # Post-change verification evidence: inspect CI checks attached to recent commits
           # and pull-request heads. This reports repository checks only; it does not claim
           # that the deployed application or its user journeys were tested.
-          lines += ["", "## 6. Post-change verification evidence (GitHub checks)"]
+          lines += ["", "## 7. Post-change verification evidence (GitHub checks)"]
           check_targets = []
           if isinstance(commits, list):
               check_targets.extend([(c.get("sha"), "commit") for c in commits[:10] if c.get("sha")])
@@ -186,12 +277,12 @@ jobs:
               "- Interpretation: successful GitHub checks are evidence about repository workflows only; they do not prove the live San3a application works.",
               "- Application-level functional tests, browser journeys, production telemetry and user outcomes remain NOT_VERIFIED until an authorized test/monitoring integration supplies evidence.",
               "",
-              "## 7. Independent agent daily reports",
+              "## 8. Independent agent daily reports",
               "- San3a Agent: MISSING unless an attributable agent-authored report and execution evidence are supplied.",
               "- UX, QA, Security, DB/SRE and Operations roles: no independent execution is inferred from repository activity.",
               "- This workflow does not instantiate AI agents. GitHub Actions automation is not represented as an AI agent.",
               "",
-              "## 8. Tests, acceptance and blockers",
+              "## 9. Tests, acceptance and blockers",
               "- Tests executed against the San3a application: NOT VERIFIED by this metadata-only workflow.",
               "- Acceptance evidence: NOT VERIFIED unless linked in a commit, PR, workflow run or artifact.",
               "- Database backup/restore: NOT EXECUTED by this workflow.",
@@ -199,14 +290,14 @@ jobs:
               "- Actual Lovable credit balance: UNAVAILABLE; no Lovable calls are made.",
               "- Actual GitHub Actions billing/usage: UNAVAILABLE from this run; consult repository billing/usage data.",
               "",
-              "## 9. Next actions and ownership",
+              "## 10. Next actions and ownership",
               "- COO: review P0 items and assign accountable people/agents only where a real runtime and authority exist.",
               "- Product Owner + UX: establish evidence for S3-01 through S3-05 without changing the application.",
               "- QA + Security + DB/SRE: define/collect read-only verification evidence for S3-06 through S3-09.",
               "- Operations + COO: establish incident, cost and independent-report evidence for S3-10, S3-11 and S3-14.",
               "- Restricted changes remain blocked until separately authorized.",
               "",
-              "## 10. Non-negotiable operating boundaries",
+              "## 11. Non-negotiable operating boundaries",
               "- Read-only GitHub inspection only.",
               "- No production changes, deployments, releases or merges.",
               "- No database/schema/migration/auth/RLS changes.",
@@ -214,7 +305,7 @@ jobs:
               "- No paid AI/API calls and no Lovable credit consumption.",
               "- Repository activity is not proof of independent agent work.",
               "",
-              "## 11. Decision integrity",
+              "## 12. Decision integrity",
               "- Stage transitions require verified acceptance evidence and an accountable decision owner.",
               "- Risks, failed checks and missing evidence remain visible; they are not silently treated as complete.",
               "- This report is generated at run time from workflow logic and live GitHub metadata; it is not a manually maintained project-plan draft.",
