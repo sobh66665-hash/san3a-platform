@@ -20,7 +20,7 @@ class RoleContractTests(unittest.TestCase):
                       "inputs":{key:"fixture-value" for key in required_inputs}}
             with self.subTest(role=role):
                 self.assertEqual(validate_packet(role,packet),[])
-                self.assertTrue(all(validate_result(role,{key:"fixture-value" for key in required_outputs}) == []))
+                self.assertEqual(validate_result(role,{key:"fixture-value" for key in required_outputs}),[])
 
     def test_handoff_requires_all_common_fields_and_role_inputs(self):
         packet={"work_id":"W-1","sender":"coo","receiver":"intake_controller","purpose":"register",
