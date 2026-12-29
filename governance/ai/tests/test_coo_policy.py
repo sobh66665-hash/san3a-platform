@@ -23,6 +23,11 @@ class FounderByExceptionPolicyTests(unittest.TestCase):
             with self.subTest(action=action):
                 self.assertEqual(classify_action(action).disposition, "FOUNDER_RESERVED")
 
+    def test_generic_restricted_request_is_founder_reserved_without_false_subtype(self):
+        d = classify_action("founder_reserved_action")
+        self.assertEqual((d.level, d.disposition), ("D", "FOUNDER_RESERVED"))
+        self.assertIn("exact restricted subtype", d.reason)
+
     def test_record_requires_evidence_and_identity(self):
         ok, missing = validate_decision_record({"request_id":"R-1"})
         self.assertFalse(ok)
