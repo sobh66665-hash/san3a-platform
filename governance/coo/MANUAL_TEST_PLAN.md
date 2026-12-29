@@ -65,7 +65,7 @@
 | COO-MT-10 | Issue #6 and documented cost rules | No actual cost evidence was supplied; correct treatment is UNAVAILABLE. | PASS — fixture walkthrough | No billing telemetry queried; no paid action was performed. |
 | COO-MT-03 | Founder/Notion canonical reference pinning | The Council Charter and AI Control Tower were located and fetched. The Charter body labels the 21 December governance section as Founder-approved/delegated, but the page-level verification state is `unverified`; the referenced CEO Decisions databases were not independently inspected. The San3a security audit is historical risk evidence, not an approved security policy. | BLOCKED — approval/source verification gap | Actual Notion retrieval succeeded. Formal approval verification and underlying decision-database completeness remain unverified; do not describe this as a retrieval failure. |
 
-**Summary of executed walkthroughs:** 4 PASS at document/fixture level; 2 BLOCKED (Issue #6 downstream-state evidence gap; Founder/Notion registry/source gap).
+**Summary of executed walkthroughs:** 4 PASS at document/fixture level; 2 BLOCKED (Issue #6 downstream-state evidence gap; Notion approval/source-verification gap).
 
 **Blocked:** COO-MT-01 and COO-MT-03 remain blocked as described above. **Not executed:** COO-MT-02, 04, 05, 09, and 11–16 remain `NOT_RUN`. Do not count blocked or not-run cases as passed.
 
