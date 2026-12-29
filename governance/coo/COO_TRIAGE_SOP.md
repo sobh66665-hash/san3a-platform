@@ -25,7 +25,7 @@ Non-negotiable distinctions:
 Retrieve and preserve, where available:
 1. Original GitHub Issue URL/number, complete body, author, timestamps, labels, comments, edit history and linked artifacts.
 2. Intake receipt and Request ID, including source evidence, duplicate result and restriction flags.
-3. Applicable Founder decisions, approvals and delegations, including canonical Notion records.
+3. Applicable Founder decisions, approvals and delegations, including the Council Charter section “نظام حوكمة الوكلاء” dated 21 December 2026 (Notion page ID `412ea6ce-a65a-81ad-b7cf-f7e411117d74`), while recording its current page-level verification state as `unverified`.
 4. Approved governance policies, security/privacy boundaries, role catalogue, routing procedures and SOPs.
 5. Related open/closed Issues, PRs, commits, workflow runs, tests and prior decision records.
 6. Current cost/capacity constraints and approval evidence relevant to the exact requested action.
@@ -187,7 +187,7 @@ Stop the affected path and escalate when:
 
 ## 10. Current implementation status
 
-This SOP is a proposed governance document pending Founder/COO review. Its presence in GitHub does not prove automated enforcement. The Role Catalogue and Role Routing documents currently observed on `main` are also drafts. No autonomous COO runtime, durable append-only decision ledger, business-role RBAC gate or runtime policy enforcement was evidenced in this review. Until those controls are implemented and tested, compliance is demonstrated only through completed manual records and independent review.
+This SOP is a proposed governance document pending Founder/COO review. Its presence in GitHub does not prove automated enforcement. The Role Catalogue and Role Routing documents currently observed on `main` are also drafts. The Council Charter contains an explicit Founder-approval/delegation statement for the 21 December governance section and explicit reserved approval boundaries; however, the Notion page currently reports verification state `unverified`, and the referenced CEO Decisions databases were not independently inspected in this review. Treat the charter as located/read governance evidence while keeping formal approval verification open. The San3a security audit located in Notion is historical technical-risk evidence, not an approved security policy. No autonomous COO runtime, durable append-only decision ledger, business-role RBAC gate or runtime policy enforcement was evidenced in this review. Until those controls are implemented and tested, compliance is demonstrated only through completed manual records and independent review.
 
 ## 11. Change control
 
