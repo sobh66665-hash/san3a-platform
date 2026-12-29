@@ -34,6 +34,8 @@ concurrency:
 jobs:
   lifecycle-and-operations:
     name: Run lifecycle controls and collect evidence
+    # This workflow has issues:write and must never execute PR-controlled code.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
