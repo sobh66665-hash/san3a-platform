@@ -7,6 +7,8 @@ on:
     types: [opened, reopened]
   issue_comment:
     types: [created]
+  pull_request:
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
       request_type:
@@ -553,6 +555,15 @@ jobs:
               ("skipped state", "REJECT_TRANSITION", "REJECT_TRANSITION"),
               ("approval without evidence", "REJECT_APPROVAL", "REJECT_APPROVAL"),
           ]
+
+          lines += ["", "## Governance and reference gate self-tests"]
+          for test_name, actual, expected in INTAKE_TESTS:
+              passed = actual == expected
+              lines.append(f"- {'PASS' if passed else 'FAIL'} — {test_name}; actual={actual!r}; expected={expected!r}")
+          failed_gate_tests = [name for name, actual, expected in INTAKE_TESTS if actual != expected]
+          lines.append(f"- Summary: {len(INTAKE_TESTS) - len(failed_gate_tests)} PASS / {len(failed_gate_tests)} FAIL.")
+          if failed_gate_tests:
+              lines.append("- Gate self-tests failed; planning approval must be treated as BLOCKED pending correction.")
 
           # Task Intake records a submitted request in this run report only.
           # It does not approve planning/execution, create an issue, call Lovable, or grant permissions.
