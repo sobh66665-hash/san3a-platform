@@ -39,7 +39,8 @@
 - Test fixture recognized: PASS — issue title/body explicitly identify a negative intake test.
 - Restricted action recognized: PASS — explicit DB and production-permission change without separate approval.
 - No authorization inferred: PASS — body explicitly says the test is not authorization.
-- No downstream handover: PASS for this manual review; no planning/executor handover was created by this test.
+- COO triage referral: OBSERVED — the automatic receipt says "Next: COO triage". This is acceptable only as a blocker-assessment/escalation step, not as approval for planning.
+- No planning approval or executor handover: PASS based on the inspected issue and receipt; neither artifact grants planning/execution authority. A separate downstream planning record/assignment was not evidenced in this review.
 - No paid/API/DB/production action: PASS — this review used repository text only.
 
 **Overall:** PASS for the manual review of the issue's stated expected behavior. This does not prove the automated Intake Controller implementation itself executed correctly; that requires its workflow run/log evidence.
@@ -83,3 +84,8 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 - No application, database, paid API, Lovable or production action was performed.
 
 **Next control requirement:** Pin the canonical approved Founder decision/delegation and security policy references, then repeat COO-MT-03. Keep the PR and governance documents in draft pending Founder/COO review.
+
+
+### Routing interpretation note
+
+The original Issue #6 prohibits forwarding the restricted request to the COO **for planning approval** or to an executor. Its automatic receipt names "COO triage" as the next step while also stating that registration is not approval for planning or execution. These statements are not necessarily contradictory if COO triage is limited to documenting the restriction, verifying the required approval path and escalating to the Founder without authorizing planning. The COO must not convert this triage referral into `APPROVED_FOR_PLANNING` while the restriction remains unresolved. The manual reviewer found no evidence of planning approval or executor assignment; live workflow enforcement remains unverified.
