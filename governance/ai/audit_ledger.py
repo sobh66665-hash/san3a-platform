@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -41,7 +42,7 @@ class AuditLedger:
         return connection
 
     def _initialize(self) -> None:
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("PRAGMA journal_mode = WAL")
             db.execute("""
                 CREATE TABLE IF NOT EXISTS audit_events (
@@ -66,7 +67,7 @@ class AuditLedger:
         if not isinstance(payload, Mapping) or not payload:
             raise ValueError("audit payload must be a non-empty mapping")
         payload_json = _canonical(payload)
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute(
                 "SELECT event_hash FROM audit_events ORDER BY sequence DESC LIMIT 1"
@@ -88,7 +89,7 @@ class AuditLedger:
     def verify(self) -> tuple[bool, int]:
         previous_hash = GENESIS
         count = 0
-        with self._connect() as db:
+        with closing(self._connect()) as db, db:
             rows = db.execute(
                 "SELECT sequence, previous_hash, event_hash, payload_json "
                 "FROM audit_events ORDER BY sequence"
