@@ -78,6 +78,15 @@ jobs:
                   REQUEST_TYPE = "new_task"
               except Exception as exc:
                   print(f"ISSUE_EVENT_PARSE_ERROR: {exc}")
+          ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
+          ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME in ("issues", "issue_comment") else {}
+          ISSUE_NUMBER = ISSUE.get("number")
+          COMMENT = EVENT_PAYLOAD.get("comment", {}) if EVENT_NAME == "issue_comment" else {}
+          AUTHOR_ASSOCIATION = (COMMENT.get("author_association", "") if EVENT_NAME == "issue_comment" else ISSUE.get("author_association", ""))
+          if EVENT_NAME == "issues":
+              ACTOR = (ISSUE.get("user") or {}).get("login", ACTOR)
+          elif EVENT_NAME == "issue_comment":
+              ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
           TASK_WORKSTREAM = os.environ.get("TASK_WORKSTREAM", "Unassigned")
           TASK_PRIORITY = os.environ.get("TASK_PRIORITY", "P1")
           TASK_ACCEPTANCE = os.environ.get("TASK_ACCEPTANCE", "")
