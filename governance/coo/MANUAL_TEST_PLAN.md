@@ -102,7 +102,7 @@
 
 **Current tally:** 14 PASS, 5 FAIL, 0 BLOCKED, 0 NOT_RUN. PASS results are document/manual-fixture evidence only; FAIL results are static source-review findings and do not claim a live exploit or application test.
 
-**Draft remediation:** A separate draft code PR is being prepared for limited fixes to negation detection, latest bot-authored receipt selection, receipt event idempotency and child-handover duplicate checks. These changes are not live or runtime-tested and do not resolve the business-role mapping or durable append-only ledger gaps.
+**Draft remediation:** A separate draft code PR now exists: [PR #8](https://github.com/sobh66665-hash/san3a-platform/pull/8). It proposes limited fixes to negation detection, latest bot-authored receipt selection, receipt event idempotency and child-handover duplicate checks. These changes are not live or runtime-tested and do not resolve the business-role mapping or durable append-only ledger gaps.
 
 ## 7. Exit criteria
 
