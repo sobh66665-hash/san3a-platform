@@ -298,7 +298,17 @@ jobs:
           requester_role_verified = (AUTHOR_ASSOCIATION == "OWNER") if EVENT_NAME == "issues" else False
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
-          restricted_signal = declared_restricted or any(term in text_to_scan for term in RESTRICTED_TERMS)
+          # Detect an explicitly requested restricted action, not a request that merely says it must NOT happen.
+          restricted_action_phrases = [
+              "use lovable credits", "consume lovable credits", "paid api required",
+              "deploy to production", "release to production", "change production",
+              "modify production", "modify database", "change database schema",
+              "run migration", "alter schema", "change auth", "change rls",
+              "delete data", "replace data", "expand permissions", "create secret",
+              "استهلاك رصيد lovable", "تعديل قاعدة البيانات", "تغيير قاعدة البيانات",
+              "تعديل الإنتاج", "النشر للإنتاج", "تغيير صلاحيات"
+          ]
+          restricted_signal = declared_restricted or any(phrase in text_to_scan for phrase in restricted_action_phrases)
           request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME == "issues" and ISSUE_NUMBER else f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
           missing_fields = []
           if title_missing: missing_fields.append("title")
