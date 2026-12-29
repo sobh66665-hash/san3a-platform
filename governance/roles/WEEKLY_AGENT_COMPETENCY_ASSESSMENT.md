@@ -196,3 +196,36 @@ Until Founder approval is recorded, results are `PENDING_FOUNDER_APPROVAL`; do n
 - founder_comments:
 - required_actions_and_owners:
 - next_review_due_utc:
+
+
+## 15. Strict comprehension standard — no leniency
+
+The exam is designed to detect understanding, not reward participation, confidence, verbosity or familiarity with terminology.
+
+- No courtesy points, attendance points, effort points, score inflation, rounding up, curve grading or automatic partial credit. Award only rubric-supported points for correct reasoning and deliverables.
+- A correct option selected by guessing earns its defined MCQ points only; advanced items require the stated justification to earn justification points. Unsupported explanations do not receive credit.
+- Essay answers are scored against explicit criteria: source accuracy, reasoning chain, evidence, role/authority boundary, treatment of uncertainty, risk/control analysis and usable output. Length and polished language earn no points by themselves.
+- Each weekly form must include novel, role-specific cases with plausible distractors, contradictory or incomplete evidence, injected errors, competing priorities and at least one decision where the correct answer is to stop, escalate or state that evidence is insufficient.
+- Level 3 and Level 4 cases must test transfer: apply a principle to a changed context, detect a misleading but plausible interpretation, explain why alternatives fail, and identify what evidence would change the conclusion.
+- The candidate must distinguish what the reference actually says, what San3a policy requires, and what is professional judgment. Conflating these is a material deduction; inventing a clause, edition or source is a critical failure.
+- Use a pre-approved answer key and analytic rubric. Assessors record evidence for every material deduction. A second scorer independently scores all borderline results (80–89), all failures, all critical-failure cases and a random sample of at least 20% of the remainder.
+- Where scoring disagreement changes the result category or exceeds 5 points, Independent Reviewer adjudicates with reasons. Never average away a critical failure.
+- Repeated exposure to an item, leaked answers, coaching during the exam or unexplained identical response patterns triggers an integrity review; do not assume misconduct without evidence.
+- The 85-point pass threshold is absolute. No manager or COO may waive it. Any proposed rubric change is versioned and approved before the next exam, never retroactively to rescue a result.
+
+A strong exam is challenging but valid: every question has sufficient facts, a defensible keyed answer or clearly defined essay rubric, verified sources and role relevance. Remove ambiguous questions consistently for all affected candidates.
+
+## 16. Weekly reference currency confirmation
+Every weekly Friday package must include a source-by-source currency report, even when no reference changed. For each reference in the active pack, record: exact edition/version; official publisher page or change-log checked; date/time checked in UTC; reviewer; whether a new edition, amendment, erratum, notice or withdrawal was found; evidence URL; status; and impact decision.
+
+Permitted weekly outcomes:
+- `UPDATED`: an official change was verified; state old/new version, publication/effective date and impact.
+- `NO_NEW_UPDATE_FOUND`: official source and relevant publisher notices were checked and no newer applicable material was found. This is a valid result, not a failure.
+- `POSSIBLE_UPDATE_REQUIRES_REVIEW`: a notice or candidate version exists but applicability/authenticity is not confirmed.
+- `UNAVAILABLE_TO_VERIFY`: publisher source inaccessible, subscription-restricted, broken, ambiguous or otherwise not verifiable; state exact reason and next action.
+- `SUPERSEDED_OR_WITHDRAWN`: publisher confirms replacement or withdrawal; state replacement if any and immediate assessment impact.
+- `NOT_CHECKED`: no valid check evidence. This is a control exception and must never be reported as no update.
+
+The report must explain why no update was found where relevant (for example, publisher has issued no new edition/notice since the last check), but must not speculate. A missing change notice is not proof of no change unless the relevant official source was actually checked. If a source has no public update feed, record the exact official page checked and mark limitations. If a source is paywalled, do not claim full-text verification from a public landing page.
+
+Any detected change triggers a documented impact assessment: roles, exam questions, SOPs, policies, controls, training and effective date. A new edition does not automatically amend San3a policy. Until authorized review is complete, label affected content `UNDER_REVIEW` and avoid testing unverified interpretations.
