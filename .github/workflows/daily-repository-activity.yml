@@ -1,6 +1,9 @@
 name: San3a Project Lifecycle & Daily Operations Workflow
 
 on:
+  push:
+    branches:
+      - governance/founder-by-exception-2026-12-29
   schedule:
     - cron: "0 7 * * *"
   issues:
