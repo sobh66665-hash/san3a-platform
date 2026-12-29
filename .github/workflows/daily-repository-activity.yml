@@ -1,4 +1,4 @@
-name: Daily Repository Activity Report
+name: San3a Project Lifecycle & Daily Operations Workflow
 
 on:
   schedule:
@@ -11,16 +11,16 @@ permissions:
   actions: read
 
 concurrency:
-  group: daily-repository-activity
+  group: san3a-project-lifecycle-operations
   cancel-in-progress: false
 
 jobs:
-  report:
-    name: Collect read-only repository evidence
+  lifecycle-and-operations:
+    name: Run lifecycle controls and collect evidence
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
-      - name: Generate activity report
+      - name: Execute lifecycle control checks and generate daily operating report
         env:
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -28,58 +28,120 @@ jobs:
           python3 - <<'PY'
           import datetime, json, os, urllib.request, urllib.error
 
-          repo = os.environ["GITHUB_REPOSITORY"]
-          token = os.environ["GH_TOKEN"]
-          now = datetime.datetime.now(datetime.timezone.utc)
-          since = (now - datetime.timedelta(days=1)).isoformat().replace("+00:00", "Z")
-          headers = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"}
+          REPO = os.environ["GITHUB_REPOSITORY"]
+          TOKEN = os.environ["GH_TOKEN"]
+          NOW = datetime.datetime.now(datetime.timezone.utc)
+          SINCE = (NOW - datetime.timedelta(days=1)).isoformat().replace("+00:00", "Z")
+          HEADERS = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {TOKEN}",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
 
-          def get(path):
-              req = urllib.request.Request(f"https://api.github.com/repos/{repo}/{path}", headers=headers)
+          # The operating model lives in this workflow. Statuses below are deliberately
+          # NOT_VERIFIED until supported by current repository or test evidence.
+          LIFECYCLE = [
+              ("01", "Initiation & governance", "Confirm scope, roles, constraints, success measures and decision rights."),
+              ("02", "Discovery & user journeys", "Validate customer, service-provider, contractor and administration journeys."),
+              ("03", "Prioritization & readiness", "Maintain a dependency-aware backlog with acceptance criteria and evidence requirements."),
+              ("04", "Implementation", "Deliver approved work in small, reviewable changes; keep project work-in-progress controlled."),
+              ("05", "Verification", "Run functional, accessibility, security, data-integrity and reliability checks."),
+              ("06", "Readiness decision", "Review acceptance evidence, unresolved risks, operating support and cost before any stage transition."),
+              ("07", "Controlled release", "Only proceed through separately authorized release controls; this workflow does not release or deploy."),
+              ("08", "Hypercare", "Monitor incidents, user friction, defects, response times and corrective actions."),
+              ("09", "Steady-state operations", "Operate support, monitoring, backup evidence, access review and service reporting."),
+              ("10", "Continuous improvement", "Use measured outcomes, user feedback, incidents and cost evidence to reprioritize.")
+          ]
+
+          # Seeded from already identified San3a needs. These are work items, NOT claims
+          # that the work has been completed. Current implementation status must be verified.
+          BACKLOG = [
+              ("S3-01","Discovery & user journeys","Customer journey","Validate entry, browse/search, request, payment/confirmation and support paths.","Customer journey checklist + reproducible test evidence","P0","Product Owner","NOT_VERIFIED","01"),
+              ("S3-02","Discovery & user journeys","Provider journey","Validate onboarding, identity/phone verification, availability, requests and job handling.","Provider journey checklist + test evidence","P0","Product Owner","NOT_VERIFIED","02"),
+              ("S3-03","Discovery & user journeys","Contractor journey","Validate contractor onboarding, subscription gate, request handling and oversight.","Contractor journey checklist + test evidence","P0","Product Owner","NOT_VERIFIED","03"),
+              ("S3-04","Discovery & user journeys","Administration journey","Validate admin access, review queues, support actions and auditability.","Admin journey checklist + permission evidence","P1","Product Owner","NOT_VERIFIED","04"),
+              ("S3-05","UX & accessibility","Homepage and navigation","Recheck reported preview-to-login behavior, home navigation, button feedback and responsive/RTL behavior.","Screenshots or recordings + browser/device test results","P0","UX Lead","NOT_VERIFIED","05"),
+              ("S3-06","Quality assurance","Functional regression","Build a risk-based regression suite for all four journeys and critical edge cases.","Test run, pass/fail, defects linked to evidence","P0","QA Lead","NOT_VERIFIED","06"),
+              ("S3-07","Security & privacy","Application security","Review authorization boundaries, data exposure, input handling, privacy and applicable OWASP controls.","Findings with severity, affected surface and verified retest","P0","Security Lead","NOT_VERIFIED","07"),
+              ("S3-08","Database reliability","Data access and integrity","Verify schema assumptions, RLS/access controls, data integrity and migration state without changing production data.","Read-only inspection evidence and test results","P0","DB/SRE Lead","NOT_VERIFIED","08"),
+              ("S3-09","Backup & recovery","Backup and restore readiness","Identify actual database/storage providers and backup coverage; verify restore procedure only in an isolated environment.","Provider evidence, backup timestamp, isolated restore test or explicit gap","P1","DB/SRE Lead","NOT_VERIFIED","09"),
+              ("S3-10","Operations & support","Monitoring and incidents","Define measurable service signals, incident severity, owner, response path and root-cause follow-up.","Incident log, alert/test evidence, owner and closure proof","P1","Operations Lead","NOT_VERIFIED","10"),
+              ("S3-11","Cost & capacity","Execution cost control","Track actual GitHub Actions usage and any separately authorized tool cost; keep Lovable credit use at zero unless separately approved.","Usage evidence; report UNAVAILABLE when not measurable","P0","COO","NOT_VERIFIED","11"),
+              ("S3-12","Market & product learning","Competitor and feedback review","Compare relevant service marketplaces and use customer/provider feedback to identify measurable improvements.","Dated sources, comparison findings and prioritized product implications","P2","Product Strategy","NOT_VERIFIED","12"),
+              ("S3-13","Commercial & legal readiness","Commercial operating controls","Verify subscription, platform-fee, payment-flow, verification and intermediary/disclaimer requirements against approved decisions.","Approved requirements and test evidence; gaps escalated","P1","COO + Legal Reviewer","NOT_VERIFIED","13"),
+              ("S3-14","Governance & reporting","Independent agent reports","Collect attributable reports from each actually operating agent; distinguish them from repository activity.","Agent identity, timestamp, task/result, evidence, tests, blockers and cost","P0","COO","MISSING","14"),
+              ("S3-15","Change & release governance","Change control","Require traceable approval, diff review, test evidence, rollback plan and explicit gate before restricted changes.","Approval record + reviewed diff + test/rollback evidence","P0","COO + Engineering Lead","NOT_VERIFIED","15")
+          ]
+
+          def api(path):
+              req = urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}", headers=HEADERS)
               try:
-                  with urllib.request.urlopen(req, timeout=15) as response:
+                  with urllib.request.urlopen(req, timeout=20) as response:
                       return json.load(response)
               except Exception as exc:
                   return {"_error": str(exc)}
 
-          commits = get("commits?per_page=100&since=" + since)
-          pulls = get("pulls?state=all&sort=updated&direction=desc&per_page=100")
-          runs = get("actions/runs?per_page=30")
+          commits = api("commits?per_page=100&since=" + SINCE)
+          pulls = api("pulls?state=all&sort=updated&direction=desc&per_page=100")
+          runs = api("actions/runs?per_page=40")
 
           lines = [
-              "# Daily Repository Activity Report",
+              "# San3a — Daily Project Lifecycle & Operations Report", "",
+              f"- Repository: `{REPO}`",
+              f"- Generated: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+              "- Control mode: GitHub Actions evidence collection; **not an autonomous AI-agent runtime**.",
+              "- Project scope: San3a only.",
+              "- Permissions: read-only contents, pull requests and Actions metadata.",
+              "- Lovable credits: **0 authorized / 0 used by this workflow**.",
+              "- Paid APIs and external paid services: **not invoked**.",
               "",
-              f"- Repository: `{repo}`",
-              f"- Generated: {now.strftime('%Y-%m-%d %H:%M:%S UTC')}",
-              "- Report type: **Repository activity evidence — not an independent AI-agent report**",
-              "- Agent-authored report: **MISSING unless separately evidenced**",
-              "- Execution cost: **UNAVAILABLE** (GitHub Actions usage not measured by this job)",
-              "",
-              "## Commits in the last 24 hours",
+              "## 1. Lifecycle control map",
+              "| Stage | Stage | Operating control | Current gate status |",
+              "|---|---|---|---|"
           ]
+          for n, name, control in LIFECYCLE:
+              lines.append(f"| {n} | {name} | {control} | NOT_VERIFIED — evidence required |")
 
+          lines += [
+              "", "## 2. Integrated San3a work backlog",
+              "| ID | Workstream | Item | Priority | Accountable role | Status |",
+              "|---|---|---|---|---|---|"
+          ]
+          for item in BACKLOG:
+              wid, stream, title, desc, evidence, priority, owner, status, ref = item
+              lines.append(f"| {wid} | {stream} | {title} | {priority} | {owner} | {status} |")
+
+          lines += ["", "### Backlog acceptance and control rules",
+                    "- No item is marked DONE without linked, inspectable evidence and its acceptance check.",
+                    "- NOT_VERIFIED means current implementation/test state has not been established; it does not mean the feature is absent.",
+                    "- MISSING means the required independent agent-authored report was not supplied/verified.",
+                    "- Priority: P0 critical path; P1 important; P2 improvement. Dependencies and sequencing are reviewed by the accountable role before execution.",
+                    "- Any item requiring Lovable credits, production access, database/schema/auth/RLS changes, secrets, paid APIs or restricted actions is BLOCKED pending separate explicit authorization.",
+                    "- No automated deployment, release, merge, production mutation, database mutation or agent execution occurs in this workflow.",
+                    "",
+                    "## 3. Repository evidence — last 24 hours"]
           if isinstance(commits, list):
               if commits:
                   for c in commits:
                       msg = c.get("commit", {}).get("message", "").splitlines()[0]
-                      lines.append(f"- [{c.get('sha','')[:7]}] {msg} — {c.get('html_url','')}")
+                      lines.append(f"- Commit [{c.get('sha','')[:7]}] {msg} — {c.get('html_url','')}")
               else:
                   lines.append("- No commits found.")
           else:
               lines.append(f"- UNAVAILABLE: {commits.get('_error', 'API response error')}")
 
-          lines += ["", "## Recently updated pull requests"]
+          lines += ["", "## 4. Pull request evidence"]
           if isinstance(pulls, list):
-              recent = [p for p in pulls if p.get("updated_at", "") >= since]
+              recent = [p for p in pulls if p.get("updated_at", "") >= SINCE]
               if recent:
                   for p in recent:
-                      lines.append(f"- #{p['number']} {p['title']} — {p['state']} — {p['html_url']}")
+                      lines.append(f"- PR #{p['number']} {p['title']} — {p['state']} — {p['html_url']}")
               else:
                   lines.append("- No recently updated pull requests found.")
           else:
               lines.append(f"- UNAVAILABLE: {pulls.get('_error', 'API response error')}")
 
-          lines += ["", "## Recent workflow runs"]
+          lines += ["", "## 5. Workflow execution evidence"]
           run_items = runs.get("workflow_runs") if isinstance(runs, dict) else None
           if isinstance(run_items, list):
               if run_items:
@@ -91,22 +153,49 @@ jobs:
               lines.append(f"- UNAVAILABLE: {runs.get('_error', 'API response error') if isinstance(runs, dict) else 'Unexpected API response'}")
 
           lines += [
+              "", "## 6. Independent agent daily reports",
+              "- San3a Agent: MISSING unless an attributable agent-authored report and execution evidence are supplied.",
+              "- UX, QA, Security, DB/SRE and Operations roles: no independent execution is inferred from repository activity.",
+              "- This workflow does not instantiate AI agents. GitHub Actions automation is not represented as an AI agent.",
               "",
-              "## Verification and limitations",
-              "- This report records GitHub repository metadata only; it does not prove that an agent performed work.",
-              "- Tests and acceptance evidence are not inferred from commits; inspect the linked workflow runs and PR checks.",
-              "- Proposed work and work outside GitHub are not visible here.",
-              "- Missing independent agent report remains **MISSING**, not 'no work'.",
-              "- No repository files, database, production systems, or external services were modified by this reporting step.",
+              "## 7. Tests, acceptance and blockers",
+              "- Tests executed against the San3a application: NOT VERIFIED by this metadata-only workflow.",
+              "- Acceptance evidence: NOT VERIFIED unless linked in a commit, PR, workflow run or artifact.",
+              "- Database backup/restore: NOT EXECUTED by this workflow.",
+              "- App behavior and user journeys: NOT TESTED by this workflow.",
+              "- Actual Lovable credit balance: UNAVAILABLE; no Lovable calls are made.",
+              "- Actual GitHub Actions billing/usage: UNAVAILABLE from this run; consult repository billing/usage data.",
               "",
+              "## 8. Next actions and ownership",
+              "- COO: review P0 items and assign accountable people/agents only where a real runtime and authority exist.",
+              "- Product Owner + UX: establish evidence for S3-01 through S3-05 without changing the application.",
+              "- QA + Security + DB/SRE: define/collect read-only verification evidence for S3-06 through S3-09.",
+              "- Operations + COO: establish incident, cost and independent-report evidence for S3-10, S3-11 and S3-14.",
+              "- Restricted changes remain blocked until separately authorized.",
+              "",
+              "## 9. Non-negotiable operating boundaries",
+              "- Read-only GitHub inspection only.",
+              "- No production changes, deployments, releases or merges.",
+              "- No database/schema/migration/auth/RLS changes.",
+              "- No secrets or credentials requested, printed or stored.",
+              "- No paid AI/API calls and no Lovable credit consumption.",
+              "- Repository activity is not proof of independent agent work.",
+              "",
+              "## 10. Decision integrity",
+              "- Stage transitions require verified acceptance evidence and an accountable decision owner.",
+              "- Risks, failed checks and missing evidence remain visible; they are not silently treated as complete.",
+              "- This report is generated at run time from workflow logic and live GitHub metadata; it is not a manually maintained project-plan draft.",
+              ""
           ]
+
           os.makedirs("report", exist_ok=True)
-          with open("report/daily-repository-activity.md", "w", encoding="utf-8") as f:
+          with open("report/san3a-daily-operations.md", "w", encoding="utf-8") as f:
               f.write("\n".join(lines))
+          print("\n".join(lines))
           PY
-      - name: Upload report artifact
+      - name: Upload run report
         uses: actions/upload-artifact@v4
         with:
-          name: daily-repository-activity
-          path: report/daily-repository-activity.md
+          name: san3a-daily-operations
+          path: report/san3a-daily-operations.md
           retention-days: 30
