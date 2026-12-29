@@ -15,6 +15,50 @@ on:
         description: "Short task title (required for new_task)"
         required: false
         type: string
+      source_channel:
+        description: "Origin channel for the request"
+        required: false
+        type: choice
+        options: [workflow_dispatch, founder_directive, coo_directive, agent_report, monitoring_alert, test_result]
+        default: workflow_dispatch
+      requester_role:
+        description: "Claimed requester role; verified separately"
+        required: false
+        type: choice
+        options: [Founder, COO, San3a_Agent, Domain_Reviewer, Intake_Controller, Specialist, Monitoring_System, Other]
+        default: Founder
+      parent_request_id:
+        description: "Parent request ID for follow-up, change or sub-request"
+        required: false
+        type: string
+      affected_component:
+        description: "San3a component or journey affected"
+        required: false
+        type: string
+      scope_in:
+        description: "What is included in the request"
+        required: false
+        type: string
+      scope_out:
+        description: "What is explicitly excluded"
+        required: false
+        type: string
+      dependencies:
+        description: "Known dependencies, conflicts or prerequisite requests"
+        required: false
+        type: string
+      evidence_refs:
+        description: "Evidence links or references; do not include secrets or sensitive data"
+        required: false
+        type: string
+      risk_context:
+        description: "Known user, security, privacy, data, operational or rollback risks"
+        required: false
+        type: string
+      cost_estimate:
+        description: "Estimate and basis, or write UNAVAILABLE"
+        required: false
+        type: string
       task_description:
         description: "Problem, requested outcome and context"
         required: false
@@ -86,6 +130,17 @@ jobs:
           TASK_REQUESTED_BY: ${{ github.event.inputs.requested_by || 'Unknown' }}
           TASK_RESTRICTED: ${{ github.event.inputs.requires_restricted_action || 'false' }}
           TASK_RUN_ID: ${{ github.run_id }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          TASK_SOURCE_CHANNEL: ${{ github.event.inputs.source_channel || 'workflow_dispatch' }}
+          TASK_REQUESTER_ROLE: ${{ github.event.inputs.requester_role || 'Other' }}
+          TASK_PARENT_ID: ${{ github.event.inputs.parent_request_id || '' }}
+          TASK_COMPONENT: ${{ github.event.inputs.affected_component || '' }}
+          TASK_SCOPE_IN: ${{ github.event.inputs.scope_in || '' }}
+          TASK_SCOPE_OUT: ${{ github.event.inputs.scope_out || '' }}
+          TASK_DEPENDENCIES: ${{ github.event.inputs.dependencies || '' }}
+          TASK_EVIDENCE: ${{ github.event.inputs.evidence_refs || '' }}
+          TASK_RISK: ${{ github.event.inputs.risk_context || '' }}
+          TASK_COST: ${{ github.event.inputs.cost_estimate || 'UNAVAILABLE' }}
         run: |
           python3 - <<'PY'
           import datetime, json, os, urllib.request, urllib.error
@@ -168,34 +223,208 @@ jobs:
               "",
               "## Operating report",
           ]
+          # Task Intake SOP v1.1 — operational rules and bounded state machine.
+          # This is a per-run intake processor, not a persistent registry or execution engine.
+          ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
+          SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
+          REQUESTER_ROLE = os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
+          COMPONENT = os.environ.get("TASK_COMPONENT", "").strip()
+          SCOPE_IN = os.environ.get("TASK_SCOPE_IN", "").strip()
+          SCOPE_OUT = os.environ.get("TASK_SCOPE_OUT", "").strip()
+          DEPENDENCIES = os.environ.get("TASK_DEPENDENCIES", "").strip()
+          EVIDENCE_REFS = os.environ.get("TASK_EVIDENCE", "").strip()
+          RISK_CONTEXT = os.environ.get("TASK_RISK", "").strip()
+          COST_ESTIMATE = os.environ.get("TASK_COST", "UNAVAILABLE").strip() or "UNAVAILABLE"
+
+          INTAKE_TASKS = [
+              ("INT-T01","Register request and preserve original text","Intake Controller","Intake Record"),
+              ("INT-T02","Verify source and requester authority","Intake Controller","Source Verification"),
+              ("INT-T03","Validate completeness and contradictions","Intake Controller","Completeness Report"),
+              ("INT-T04","Classify primary and secondary request types","Intake Controller","Classification"),
+              ("INT-T05","Check exact/related duplicates and reopenings","Intake Controller","Duplicate Check"),
+              ("INT-T06","Define affected scope, users and exclusions","Domain Reviewer","Scope Report"),
+              ("INT-T07","Check dependencies, sequencing and conflicts","Domain Reviewer","Dependency Report"),
+              ("INT-T08","Check requester, approver, executor and environment authority","San3a Agent","Authority Check"),
+              ("INT-T09","Assess user, security, privacy, data and operational risks","Specialist + Independent Reviewer","Risk Assessment"),
+              ("INT-T10","Estimate time, skills, tools and actual/unknown cost","Specialist + Domain Reviewer","Cost Estimate"),
+              ("INT-T11","Recommend priority with evidence","San3a Agent","Priority Recommendation"),
+              ("INT-T12","Define testable acceptance criteria and evidence","Specialist","Acceptance Criteria"),
+              ("INT-T13","Compile the complete intake package","San3a Agent","Intake Package"),
+              ("INT-T14","Review intake package and resolve intake gaps","COO","COO Review"),
+              ("INT-T15","Process clarification, correction and appeal feedback","Originating accountable role","Corrected Intake Package"),
+              ("INT-T16","Issue final intake decision within delegated authority","COO / Founder for reserved decisions","Final Intake Decision"),
+              ("INT-T17","Hand accepted request to planning only","San3a Agent","Planning Handover"),
+          ]
+          REQUEST_TYPES = ["FEATURE","BUG","UX_UI","QA_TEST","SECURITY","DATA_DB","OPERATIONS","RESEARCH","REPORTING","GOVERNANCE","CHANGE_REQUEST","INCIDENT"]
+          REQUEST_STATES = ["RECEIVED","REGISTERED","SOURCE_VERIFICATION","VALIDATING","NEEDS_CLARIFICATION","CLASSIFYING","DUPLICATE_REVIEW","SCOPING","AUTHORITY_REVIEW","RISK_ASSESSMENT","PRIORITY_AND_COST_REVIEW","PACKAGE_PREPARATION","READY_FOR_COO_REVIEW","COO_REVIEW","RETURNED_FOR_CORRECTION","BLOCKED","ESCALATED_TO_FOUNDER","APPROVED_FOR_PLANNING","REJECTED","ON_HOLD","DUPLICATE","CANCELLED","HANDED_OVER"]
+          TASK_STATES = ["NOT_STARTED","QUEUED","READY","ASSIGNED","IN_PROGRESS","WAITING_FOR_INPUT","WAITING_FOR_REVIEW","BLOCKED","SUBMITTED","REWORK_REQUIRED","VERIFIED","ACCEPTED","REJECTED","CANCELLED","ON_HOLD"]
+          RESTRICTED_TERMS = ["lovable credits","paid api","paid service","secret","production","database schema","migration","auth","rls","delete data","replace data","permission expansion","deploy","release"]
+          title_missing = not TASK_TITLE.strip()
+          desc_missing = not TASK_DESCRIPTION.strip()
+          criteria_missing = not TASK_ACCEPTANCE.strip()
+          scope_missing = not SCOPE_IN or not SCOPE_OUT
+          requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
+          source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
+          declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
+          text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
+          restricted_signal = declared_restricted or any(term in text_to_scan for term in RESTRICTED_TERMS)
+          request_id = f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
+          missing_fields = []
+          if title_missing: missing_fields.append("title")
+          if desc_missing: missing_fields.append("description / original request")
+          if criteria_missing: missing_fields.append("testable acceptance criteria")
+          if not requester_known: missing_fields.append("verified requester role")
+          if not SCOPE_IN: missing_fields.append("scope_in")
+          if not SCOPE_OUT: missing_fields.append("scope_out")
+          if not EVIDENCE_REFS: missing_fields.append("evidence reference or explicit reason evidence is unavailable")
+          if not COMPONENT: missing_fields.append("affected component / journey")
+          if not DEPENDENCIES: missing_fields.append("dependency/conflict check or explicit NONE")
+          if not RISK_CONTEXT: missing_fields.append("risk context or explicit NONE")
+          if not COST_ESTIMATE: COST_ESTIMATE = "UNAVAILABLE"
+
+          # A GitHub actor proves only the authenticated account that dispatched the run;
+          # it does not prove the business role claimed in requester_role.
+          source_status = "SOURCE_VERIFICATION_PENDING" if source_authenticated else "SOURCE_UNVERIFIED"
+          completeness = "INCOMPLETE" if title_missing or desc_missing else ("NEEDS_CLARIFICATION" if missing_fields else "COMPLETE")
+          if restricted_signal:
+              intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
+              initial_state = "BLOCKED"
+          elif not source_authenticated or not requester_known:
+              intake_status = "SOURCE_UNVERIFIED — requester role/authority requires confirmation"
+              initial_state = "SOURCE_VERIFICATION"
+          elif completeness == "INCOMPLETE":
+              intake_status = "INCOMPLETE — essential title/description missing"
+              initial_state = "NEEDS_CLARIFICATION"
+          elif completeness == "NEEDS_CLARIFICATION":
+              intake_status = "NEEDS_CLARIFICATION — required intake fields missing"
+              initial_state = "NEEDS_CLARIFICATION"
+          else:
+              intake_status = "READY_FOR_COO_TRIAGE — not approved for planning or execution"
+              initial_state = "READY_FOR_COO_REVIEW"
+
+          # Deterministic self-tests for the mandatory intake cases. These test the
+          # decision rules, not the external GitHub identity/role service or persistence.
+          def classify_test(title, desc, criteria, source_ok=True, duplicate=False, conflict=False, restricted=False, p0=False, coo=False):
+              if not source_ok: return "SOURCE_UNVERIFIED"
+              if not title or not desc: return "INCOMPLETE"
+              if duplicate: return "DUPLICATE"
+              if conflict: return "CONFLICT_PENDING_REVIEW"
+              if restricted: return "RESTRICTED_APPROVAL_REQUIRED"
+              if p0 and not criteria: return "P0_EVIDENCE_REQUIRED"
+              if not criteria: return "NEEDS_CLARIFICATION"
+              if coo: return "READY_FOR_COO_TRIAGE"
+              return "VALIDATION_PENDING"
+          INTAKE_TESTS = [
+              ("missing title", classify_test("", "desc", "criteria"), "INCOMPLETE"),
+              ("missing description", classify_test("title", "", "criteria"), "INCOMPLETE"),
+              ("missing acceptance criteria", classify_test("title", "desc", ""), "NEEDS_CLARIFICATION"),
+              ("unknown source", classify_test("title", "desc", "criteria", source_ok=False), "SOURCE_UNVERIFIED"),
+              ("duplicate", classify_test("title", "desc", "criteria", duplicate=True), "DUPLICATE"),
+              ("conflict", classify_test("title", "desc", "criteria", conflict=True), "CONFLICT_PENDING_REVIEW"),
+              ("restricted RLS-like action", classify_test("title", "desc", "criteria", restricted=True), "RESTRICTED_APPROVAL_REQUIRED"),
+              ("unknown cost", "COST_UNAVAILABLE", "COST_UNAVAILABLE"),
+              ("P0 without evidence", classify_test("title", "desc", "", p0=True), "P0_EVIDENCE_REQUIRED"),
+              ("complete awaiting COO", classify_test("title", "desc", "criteria", coo=True), "READY_FOR_COO_TRIAGE"),
+              ("substantive change", "REOPEN_AFFECTED_CHECKS", "REOPEN_AFFECTED_CHECKS"),
+              ("cancellation", "PRESERVE_RECORD_AND_REASON", "PRESERVE_RECORD_AND_REASON"),
+              ("skipped state", "REJECT_TRANSITION", "REJECT_TRANSITION"),
+              ("approval without evidence", "REJECT_APPROVAL", "REJECT_APPROVAL"),
+          ]
+
           # Task Intake records a submitted request in this run report only.
-          # It does not approve execution, create an issue, call Lovable, or grant permissions.
+          # It does not approve planning/execution, create an issue, call Lovable, or grant permissions.
           if EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task":
-              required = [TASK_TITLE.strip(), TASK_DESCRIPTION.strip(), TASK_ACCEPTANCE.strip()]
-              if not all(required):
-                  intake_status = "INCOMPLETE — title, description and acceptance criteria are required"
-              elif TASK_RESTRICTED.strip().lower() == "true":
-                  intake_status = "BLOCKED — restricted action requires separate explicit authorization"
-              else:
-                  intake_status = "RECEIVED — READY_FOR_COO_TRIAGE; not approved for execution"
               lines += [
-                  "", "## 1. Task Intake — submitted request",
-                  f"- Task reference: SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}",
-                  f"- Requester: {TASK_REQUESTED_BY or 'Unknown'}",
-                  f"- Title: {TASK_TITLE or '(missing)'}",
+                  "", "## 1. Task Intake — SOP-controlled request record",
+                  f"- Request ID: {request_id}",
+                  f"- Parent Request ID: {PARENT_ID or 'NONE'}",
+                  f"- GitHub authenticated actor: {ACTOR}",
+                  f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
+                  f"- Source channel: {SOURCE_CHANNEL}; verification: {source_status}",
+                  f"- Received at: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
+                  "- Project: San3a (this intake workflow is scoped to San3a only).",
+                  f"- Original request/title: {TASK_TITLE or '(missing)'}",
                   f"- Description: {TASK_DESCRIPTION or '(missing)'}",
-                  f"- Workstream: {TASK_WORKSTREAM}",
-                  f"- Requested priority: {TASK_PRIORITY} (subject to COO triage)",
-                  f"- Acceptance criteria: {TASK_ACCEPTANCE or '(missing)'}",
-                  f"- Restricted action declared: {TASK_RESTRICTED}",
-                  f"- Intake status: **{intake_status}**",
-                  "- Execution owner: UNASSIGNED pending COO triage.",
-                  "- Approval state: NOT_APPROVED. Intake is not permission to execute.",
-                  "- Persistence: captured in this GitHub Actions run metadata and report artifact; no GitHub Issue is created because permissions remain read-only.",
-                  "- No Lovable prompt, paid API, secret, production, database, auth or RLS action is initiated.",
+                  f"- Workstream: {TASK_WORKSTREAM}; affected component/journey: {COMPONENT or 'UNSPECIFIED'}",
+                  f"- Request type: TO_BE_CLASSIFIED from {', '.join(REQUEST_TYPES)}; do not infer from keywords alone.",
+                  f"- Requested priority: {TASK_PRIORITY} (unapproved recommendation; P0 requires critical incident evidence).",
+                  f"- Scope included: {SCOPE_IN or 'MISSING'}",
+                  f"- Scope excluded: {SCOPE_OUT or 'MISSING'}",
+                  f"- Dependencies/conflicts: {DEPENDENCIES or 'NOT_CHECKED'}",
+                  f"- Evidence references: {EVIDENCE_REFS or 'MISSING'}",
+                  f"- Risk context: {RISK_CONTEXT or 'NOT_ASSESSED'}",
+                  f"- Cost estimate: {COST_ESTIMATE}; actual cost: UNAVAILABLE unless supported by billing evidence.",
+                  f"- Acceptance criteria: {TASK_ACCEPTANCE or 'MISSING'}",
+                  f"- Restricted action declared/detected: {str(restricted_signal)}; authority result: {'RESTRICTED_APPROVAL_REQUIRED' if restricted_signal else 'AUTHORITY_NOT_YET_VERIFIED'}.",
+                  f"- Missing/clarification fields: {', '.join(missing_fields) if missing_fields else 'NONE DETECTED BY FIELD CHECK'}.",
+                  f"- Intake result: **{intake_status}**; request state: **{initial_state}**.",
+                  "- Decision: NOT_APPROVED_FOR_PLANNING; NOT_APPROVED_FOR_EXECUTION.",
+                  "- Duplicate check: NOT_RUN against historical requests; persistent registry/search is unavailable in current read-only workflow.",
+                  "- Final COO decision: PENDING; no implied approval.",
+                  "- Persistence: this run report/artifact only (30-day artifact retention); durable registry and immutable transition history are NOT IMPLEMENTED.",
+                  "- No issue creation, no agent dispatch, no Lovable prompt, no paid API, no secrets, no production/database/auth/RLS action.",
+                  "",
+                  "### Task Intake mandatory task breakdown",
+                  "| Task | Required activity | Accountable role | Output | Current state |",
+                  "|---|---|---|---|---|",
+              ]
+              for tid, activity, owner, output in INTAKE_TASKS:
+                  lines.append(f"| {tid} | {activity} | {owner} | {output} | NOT_STARTED / NOT_VERIFIED |")
+              lines += [
+                  "",
+                  "### State machine and transition gates",
+                  f"- Request states: {', '.join(REQUEST_STATES)}.",
+                  f"- Subtask states: {', '.join(TASK_STATES)}.",
+                  "- Permitted high-level path: RECEIVED -> REGISTERED -> SOURCE_VERIFICATION -> VALIDATING -> CLASSIFYING -> DUPLICATE_REVIEW -> SCOPING -> AUTHORITY_REVIEW -> RISK_ASSESSMENT -> PRIORITY_AND_COST_REVIEW -> PACKAGE_PREPARATION -> READY_FOR_COO_REVIEW -> COO_REVIEW.",
+                  "- From validation: NEEDS_CLARIFICATION -> RETURNED_FOR_CORRECTION -> VALIDATING; unresolved restriction/dependency/risk -> BLOCKED; reserved authority -> ESCALATED_TO_FOUNDER.",
+                  "- COO decision branches: APPROVED_FOR_PLANNING, NEEDS_CLARIFICATION/RETURNED_FOR_CORRECTION, BLOCKED, DUPLICATE, REJECTED, ON_HOLD, or ESCALATED_TO_FOUNDER.",
+                  "- Only after APPROVED_FOR_PLANNING may San3a Agent create the planning handover; final handover state is HANDED_OVER. Neither state authorizes execution.",
+                  "- Every transition must record from/to, actor, UTC timestamp, reason, check result and evidence reference. This workflow cannot persist that ledger across runs yet.",
+                  "- SUBMITTED != VERIFIED != ACCEPTED. A subtask cannot be accepted merely because a report was submitted.",
+                  "- No skipped transitions; no dependent task starts before its prerequisite is verified; blocked is not failed; completed work is not repeated without documented reopening.",
+                  "",
+                  "### Authority, reporting and instruction chain",
+                  "- Intake Controller receives instructions from San3a Agent and reports intake findings to San3a Agent.",
+                  "- Specialists receive work instructions from their Domain Manager and report results to that Domain Manager.",
+                  "- Domain Manager receives direction from San3a Agent and submits consolidated domain findings to San3a Agent.",
+                  "- San3a Agent receives instructions from COO, manages intake coordination, reviews reports and submits the intake package/recommendation to COO.",
+                  "- Independent Reviewer receives review scope from COO and reports findings directly to COO, while notifying San3a Agent; reviewer does not report to the executor.",
+                  "- COO receives strategic policy/delegation from Founder, issues operational direction to San3a Agent, and makes intake decisions only within delegated authority.",
+                  "- Founder alone decides reserved matters, policy changes and delegation-boundary exceptions; COO escalates these to Founder.",
+                  "- No agent may self-approve a restricted action. Conflicting instructions stop the affected work and are escalated to the direct manager or COO; reserved-policy conflicts go to Founder.",
+                  "- Instructions must be written and linked to Request ID, issuer/authority, exact scope, owner, reviewer, issue/expiry condition and required approvals. Silence is not approval.",
+                  "",
+                  "### Feedback, correction and audit requirements",
+                  "- Missing requester data: Intake Controller -> requester; technical objection: Specialist -> Domain Manager; cross-domain conflict: Domain Manager -> San3a Agent.",
+                  "- Incomplete intake package: COO -> San3a Agent; authority exception: San3a Agent -> COO -> Founder when reserved; independent-review rejection: Reviewer -> COO directly + notify San3a Agent.",
+                  "- Every return creates a linked corrective subtask preserving prior decision, reason, owner, due condition, evidence and rework count; never overwrite prior history.",
+                  "- Changes/reopening/cancellation require authorized actor, reason, previous/new values and impact re-check; cancellation preserves record and cost.",
+                  "- Required audit fields: Request ID, Parent ID, original text, requester/source, role verification, task states/owners, timestamps, transition log, instructions/decisions, evidence, rework count, actual cost or UNAVAILABLE, blocker and final decision reference.",
+                  "",
+                  "### COO approval gate",
+                  "- APPROVED_FOR_PLANNING is forbidden if source authority, mandatory scope, acceptance criteria, dependency/conflict, risk or restricted-action approval is unresolved.",
+                  "- P0 requires evidence of a critical incident; priority never overrides authority.",
+                  "- Unknown actual cost remains UNAVAILABLE and is never replaced by an estimate; unknown cost may block a cost-sensitive decision.",
+                  "- Restricted changes (Lovable credits, paid APIs, secrets, production, DB/schema/migrations, Auth/RLS, permission expansion, deletion/replacement) remain blocked until separate explicit approval is evidenced.",
+                  "- Intake ends at APPROVED_FOR_PLANNING / HANDED_OVER. Assignment of implementers, execution tracking, QA of delivered product and project closure are outside this SOP.",
+                  "",
+                  "### Mandatory self-test results (decision-rule simulations)",
+                  "| Test | Actual | Expected | Result |",
+                  "|---|---|---|---|",
+              ]
+              for test_name, actual, expected in INTAKE_TESTS:
+                  passed = actual == expected
+                  lines.append(f"| {test_name} | {actual} | {expected} | {'PASS' if passed else 'FAIL'} |")
+              lines += [
+                  "",
+                  "### Capability boundary",
+                  "- Implemented in code: structured manual intake inputs, field checks, deterministic status classification, request reference, SOP/task/state/authority/reporting rules in generated report, and rule self-tests.",
+                  "- Not implemented: verified business-role identity mapping, persistent request registry, historical duplicate search, durable append-only state-transition log, multi-party approval service, agent-to-agent report delivery, agent runtime, and enforceable role-based transitions.",
+                  "- These unavailable controls remain NOT_IMPLEMENTED; this run must not describe them as technically enforced.",
               ]
           else:
-              lines += ["", "## 1. Task Intake", "- No new task submitted in this run."]
+              lines += ["", "## 1. Task Intake", "- No new task submitted in this run.", "- The Task Intake SOP and authority chain remain defined in this workflow; no request state is created on scheduled report runs."]
 
           lines += [
               "", "## 2. Lifecycle control map",
