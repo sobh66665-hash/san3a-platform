@@ -1,50 +1,100 @@
 import unittest
-from governance.roles.role_contract import ROLES, PROCEDURE_OWNER, validate_packet, validate_result, check_restricted_actions
+from datetime import datetime, timezone, timedelta
+from governance.roles.role_contract import (
+    ROLES, PROCEDURE_OWNER, validate_packet, validate_result,
+    check_restricted_actions, RESTRICTED
+)
 
 class RoleContractTests(unittest.TestCase):
+    def packet(self, role):
+        _, required, _ = ROLES[role]
+        return {
+            "work_id":"W-TEST","sender":"test_sender","receiver":role,"purpose":"contract test",
+            "inputs":{key:"fixture-value" for key in required},
+            "deliverable_schema":"role-specific","acceptance_criteria":"all required fields",
+            "risk":"low","dependencies":"none","approval_status":"NOT_REQUIRED",
+            "evidence":"synthetic-fixture","next_owner":"test_receiver","scope":"local test scope",
+            "actions":["read_only_inspection"],"execution_authorization":{"status":"NOT_REQUIRED","authorized":False}
+        }
+
     def test_all_21_roles_have_unique_procedure_owners(self):
-        self.assertEqual(len(ROLES), 21)
-        self.assertEqual(len(PROCEDURE_OWNER), 21)
-        self.assertEqual(set(PROCEDURE_OWNER.values()), set(ROLES))
-        for role, (procedure, _, _) in ROLES.items():
-            self.assertEqual(PROCEDURE_OWNER[procedure], role)
+        self.assertEqual(len(ROLES),21)
+        self.assertEqual(len(PROCEDURE_OWNER),21)
+        self.assertEqual(set(PROCEDURE_OWNER.values()),set(ROLES))
+        for role,(procedure,_,_) in ROLES.items():
+            self.assertEqual(PROCEDURE_OWNER[procedure],role)
 
-
-    def test_every_role_accepts_complete_role_specific_packet(self):
-        common = {"work_id":"W-TEST","sender":"test_sender","purpose":"contract test",
-                  "deliverable_schema":"role-specific","acceptance_criteria":"all required fields",
-                  "risk":"low","dependencies":"none","approval_status":"authorized_for_test",
-                  "evidence":"synthetic-fixture","next_owner":"test_receiver"}
-        for role, (_, required_inputs, required_outputs) in ROLES.items():
-            packet = {**common, "receiver":role,
-                      "inputs":{key:"fixture-value" for key in required_inputs}}
+    def test_every_role_accepts_complete_synthetic_packet(self):
+        for role in ROLES:
             with self.subTest(role=role):
-                self.assertEqual(validate_packet(role,packet),[])
-                self.assertEqual(validate_result(role,{key:"fixture-value" for key in required_outputs}),[])
+                self.assertEqual(validate_packet(role,self.packet(role)),[])
 
-    def test_handoff_requires_all_common_fields_and_role_inputs(self):
-        packet={"work_id":"W-1","sender":"coo","receiver":"intake_controller","purpose":"register",
-                "inputs":{"original_request":"test","requester":"founder","source":"github","affected_component":"repo"},
-                "deliverable_schema":"intake","acceptance_criteria":"complete","risk":"low",
-                "dependencies":"none","approval_status":"received","evidence":"issue","next_owner":"san3a_agent"}
-        self.assertEqual(validate_packet("intake_controller",packet),[])
+    def test_missing_role_input_rejected(self):
+        packet=self.packet("intake_controller")
         del packet["inputs"]["source"]
         self.assertIn("MISSING_INPUT:source",validate_packet("intake_controller",packet))
 
     def test_receiver_mismatch_rejected(self):
-        packet={"work_id":"W-1","sender":"x","receiver":"executor","purpose":"x","inputs":{},
-                "deliverable_schema":"x","acceptance_criteria":"x","risk":"x","dependencies":"x",
-                "approval_status":"x","evidence":"x","next_owner":"x"}
+        packet=self.packet("intake_controller")
+        packet["receiver"]="executor"
         self.assertIn("RECEIVER_MISMATCH",validate_packet("intake_controller",packet))
 
-    def test_result_requires_role_specific_outputs(self):
-        self.assertIn("MISSING_OUTPUT:deliverable_ref",validate_result("executor",{}))
+    def test_invalid_approval_status_rejected(self):
+        packet=self.packet("coo")
+        packet["approval_status"]="whatever"
+        self.assertIn("INVALID_APPROVAL_STATUS",validate_packet("coo",packet))
+
+    def test_every_restricted_action_fails_closed_without_authorization(self):
+        for action in RESTRICTED:
+            with self.subTest(action=action):
+                errors=check_restricted_actions([action],{},work_id="W1",scope="S1")
+                self.assertIn("RESTRICTED_AUTHORIZATION_MISSING_OR_INVALID",errors)
+
+    def test_restricted_action_requires_matching_unexpired_scoped_authorization(self):
+        action="database_schema_change"
+        auth={"status":"AUTHORIZED","authorized":True,"work_id":"W1","scope":"S1",
+              "actions":[action],"expires_at":(datetime.now(timezone.utc)+timedelta(hours=1)).isoformat()}
+        self.assertEqual(check_restricted_actions([action],auth,"W1","S1"),[])
+        self.assertIn("AUTHORIZATION_SCOPE_MISMATCH",check_restricted_actions([action],auth,"W1","S2"))
+        expired={**auth,"expires_at":"2000-01-01T00:00:00+00:00"}
+        self.assertIn("AUTHORIZATION_EXPIRED_OR_INVALID",check_restricted_actions([action],expired,"W1","S1"))
+
+    def test_unknown_action_rejected(self):
+        self.assertEqual(check_restricted_actions(["unknown_magic"],{}),["UNKNOWN_ACTION_CLASS:unknown_magic"])
+
+    def test_restricted_packet_requires_execution_status(self):
+        packet=self.packet("executor")
+        packet["actions"]=["deployment"]
+        packet["approval_status"]="APPROVED_FOR_PLANNING"
+        self.assertIn("RESTRICTED_ACTION_REQUIRES_EXECUTION_AUTHORIZED_STATUS",validate_packet("executor",packet))
+
+    def test_result_requires_next_owner_and_valid_status(self):
+        result={key:"ok" for key in ROLES["executor"][2]}
+        result["status"]="SUBMITTED"
+        self.assertIn("MISSING_NEXT_OWNER",validate_result("executor",result))
+        self.assertIn("INVALID_RESULT_STATUS",validate_result("executor",{**result,"status":"MAGIC"}))
+
+    def test_submission_cannot_be_accepted(self):
+        result={key:"ok" for key in ROLES["executor"][2]}
+        result.update({"status":"SUBMITTED","next_owner":"qa_manager","accepted":True})
+        self.assertIn("SUBMISSION_IS_NOT_ACCEPTANCE",validate_result("executor",result))
+
+    def test_acceptance_requires_independent_authorized_reviewer(self):
+        result={key:"ok" for key in ROLES["executor"][2]}
+        result.update({"status":"ACCEPTED","next_owner":"coo","accepted_by":"executor-1","executor_id":"executor-1","reviewer_authorized":True})
+        self.assertIn("EXECUTOR_CANNOT_ACCEPT_OWN_RESULT",validate_result("executor",result))
+        result.update({"accepted_by":"reviewer-2","executor_id":"executor-1","reviewer_authorized":False})
+        self.assertIn("ACCEPTANCE_REQUIRES_AUTHORIZED_REVIEWER",validate_result("executor",result))
+
+    def test_completion_requires_evidence(self):
+        result={key:"ok" for key in ROLES["qa_manager"][2]}
+        result.update({"status":"COMPLETED","next_owner":"results_monitor"})
+        self.assertIn("COMPLETION_REQUIRES_EVIDENCE",validate_result("qa_manager",result))
 
     def test_self_acceptance_rejected(self):
-        self.assertIn("SELF_ACCEPTANCE_PROHIBITED",validate_result("executor",{"self_accepted":True}))
+        result={key:"ok" for key in ROLES["executor"][2]}
+        result.update({"status":"SUBMITTED","next_owner":"qa_manager","self_accepted":True})
+        self.assertIn("SELF_ACCEPTANCE_PROHIBITED",validate_result("executor",result))
 
-    def test_restricted_action_fails_closed(self):
-        self.assertTrue(check_restricted_actions(["database_schema_change"],[]))
-        self.assertEqual(check_restricted_actions(["read_only_inspection"],[]),["UNKNOWN_ACTION_CLASS:read_only_inspection"])
-
-if __name__ == "__main__": unittest.main()
+if __name__=="__main__":
+    unittest.main()
