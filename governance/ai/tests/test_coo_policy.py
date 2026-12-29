@@ -48,6 +48,21 @@ class FounderByExceptionPolicyTests(unittest.TestCase):
         altered["payload_json"] = altered["payload_json"].replace("HOLD", "ALLOW")
         self.assertFalse(verify_chain([first, altered]))
 
+    def test_decision_record_rejects_null_and_blank_required_values(self):
+        record = {
+            "request_id": "R-3", "action_type": "research", "authority_level": "A",
+            "disposition": "AUTONOMOUS", "decision_maker": "coo",
+            "timestamp_utc": "2026-12-29T13:00:00Z", "rationale": "read-only",
+            "evidence": None,
+        }
+        valid, missing = validate_decision_record(record)
+        self.assertFalse(valid)
+        self.assertEqual(missing, ("evidence",))
+        record["evidence"] = "   "
+        valid, missing = validate_decision_record(record)
+        self.assertFalse(valid)
+        self.assertEqual(missing, ("evidence",))
+
     def test_governance_engine_version_is_current(self):
         self.assertEqual(GOVERNANCE_ENGINE_VERSION, "1.1.0")
 
