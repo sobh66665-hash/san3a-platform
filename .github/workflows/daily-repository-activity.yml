@@ -525,7 +525,7 @@ jobs:
                   duplicate_note = "Possible similar open requests: " + ", ".join(f"#{d.get('number')} {d.get('html_url')}" for d in dupes[:5])
               else:
                   duplicate_note = "No exact-title open duplicate found (semantic similarity is not guaranteed)."
-              status_line = "\\n".join([
+              status_line = "\n".join([
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
                   f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).",
@@ -534,7 +534,7 @@ jobs:
                   "**Original request:** preserved in this issue body.",
                   "**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
               ])
-              comment_body = "San3a Intake Controller — automatic receipt\\n\\n" + status_line
+              comment_body = "San3a Intake Controller — automatic receipt\n\n" + status_line
               try:
                   post_req = urllib.request.Request(
                       f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
