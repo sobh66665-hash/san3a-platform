@@ -198,7 +198,7 @@ The current \`.github/workflows/daily-repository-activity.yml\` on \`main\` has 
 - Repository OWNER association is treated in code as business-role verification/Founder identity, contrary to the Charter's distinction between account authentication and business authority.
 - The current workflow report itself says append-only transition ledger, multi-party approval, non-owner business-role mapping, agent-to-agent report delivery and AI agent runtime are NOT_IMPLEMENTED.
 
-A separate draft code PR is being prepared for limited fixes to negation detection, receipt freshness/authenticity and event/child-handover duplicate guards. Those proposed changes are not live, not runtime-tested, and do not resolve the business-role mapping or durable append-only ledger gaps. Until the controls are implemented and verified, compliance is demonstrated only through completed manual records and independent review.
+A separate draft code PR is available at [PR #8](https://github.com/sobh66665-hash/san3a-platform/pull/8), proposing limited fixes to negation detection, receipt freshness/authenticity and event/child-handover duplicate guards. Those proposed changes are not live, not runtime-tested, and do not resolve the business-role mapping or durable append-only ledger gaps. Until the controls are implemented and verified, compliance is demonstrated only through completed manual records and independent review.
 
 ## 11. Change control
 
