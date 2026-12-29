@@ -3,7 +3,7 @@ import json
 import unittest
 
 from governance.ai.coo_policy import (
-    classify_action, validate_decision_record, chained_event, verify_chain,
+    classify_action, validate_decision_record, chained_event, verify_chain, is_intake_issue,
 )
 
 
@@ -47,6 +47,11 @@ class FounderByExceptionPolicyTests(unittest.TestCase):
         altered = dict(second)
         altered["payload_json"] = altered["payload_json"].replace("HOLD", "ALLOW")
         self.assertFalse(verify_chain([first, altered]))
+
+    def test_pull_request_comment_is_not_an_intake_issue(self):
+        self.assertFalse(is_intake_issue({"number": 42, "pull_request": {"url": "https://api.github.com/..."} }))
+        self.assertTrue(is_intake_issue({"number": 43, "state": "open"}))
+        self.assertFalse(is_intake_issue({"state": "open"}))
 
     def test_hash_encoding_matches_sqlite_ledger_delimiter(self):
         payload = {"request_id": "R-2", "decision": "CONTINUE"}
