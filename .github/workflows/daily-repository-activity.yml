@@ -202,32 +202,32 @@ jobs:
                           elif restricted_value != "not_required":
                               COO_DECISION_RESULT = "REJECTED: restricted actions cannot pass this planning gate; explicitly exclude them from scope or use a separate reserved approval process."
                           else:
-                              existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
+                              existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
+                              existing = existing_comments if isinstance(existing_comments, list) else []
+                              latest_receipt = latest_intake_receipt_status(existing) if isinstance(existing_comments, list) else None
+                              prior_handover = any(
+                                  (item.get("user") or {}).get("login") == "github-actions[bot]"
+                                  and "PLANNING HANDOVER CREATED:" in (item.get("body") or "")
+                                  for item in existing
+                              )
+                              existing_issues = api("issues?state=all&per_page=100")
+                              matching_handover = []
+                              if isinstance(existing_issues, list):
+                                  matching_handover = [
+                                      item for item in existing_issues
+                                      if item.get("number") != ISSUE_NUMBER
+                                      and "[PLANNING HANDOVER]" in (item.get("title") or "")
+                                      and f"SAN3A-ISSUE-{ISSUE_NUMBER}" in ((item.get("title") or "") + "\n" + (item.get("body") or ""))
+                                  ]
                               if not isinstance(existing_comments, list):
                                   COO_DECISION_RESULT = "BLOCKED: unable to verify the current intake receipt history."
+                              elif latest_receipt is None or not latest_receipt.startswith("READY_FOR_COO_TRIAGE"):
+                                  COO_DECISION_RESULT = "REJECTED: the latest authentic intake receipt is not READY_FOR_COO_TRIAGE."
+                              elif not isinstance(existing_issues, list):
+                                  COO_DECISION_RESULT = "BLOCKED: unable to verify existing planning handovers; no new handover created."
+                              elif prior_handover or matching_handover:
+                                  COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
                               else:
-                                  latest_receipt = latest_intake_receipt_status(existing_comments)
-                                  prior_handover = any(
-                                      (item.get("user") or {}).get("login") == "github-actions[bot]"
-                                      and "PLANNING HANDOVER CREATED:" in (item.get("body") or "")
-                                      for item in existing_comments
-                                  )
-                                  existing_issues = api("issues?state=all&per_page=100")
-                                  matching_handover = []
-                                  if isinstance(existing_issues, list):
-                                      matching_handover = [
-                                          item for item in existing_issues
-                                          if item.get("number") != ISSUE_NUMBER
-                                          and "[PLANNING HANDOVER]" in (item.get("title") or "")
-                                          and f"SAN3A-ISSUE-{ISSUE_NUMBER}" in ((item.get("title") or "") + "\n" + (item.get("body") or ""))
-                                      ]
-                                  if latest_receipt is None or not latest_receipt.startswith("READY_FOR_COO_TRIAGE"):
-                                      COO_DECISION_RESULT = "REJECTED: the latest authentic intake receipt is not READY_FOR_COO_TRIAGE."
-                                  elif not isinstance(existing_issues, list):
-                                      COO_DECISION_RESULT = "BLOCKED: unable to verify existing planning handovers; no new handover created."
-                                  elif prior_handover or matching_handover:
-                                      COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
-                                  else:
                                   parent_url = ISSUE.get("html_url", f"https://github.com/{REPO}/issues/{ISSUE_NUMBER}")
                                   handover_body = "\n".join([
                                       f"# San3a Planning Handover — SAN3A-ISSUE-{ISSUE_NUMBER}",
@@ -748,7 +748,7 @@ jobs:
               event_action = EVENT_PAYLOAD.get("action", "unknown")
               event_updated_at = ISSUE.get("updated_at", "unknown")
               receipt_marker = f"<!-- san3a-intake-receipt:{ISSUE_NUMBER}:{event_action}:{event_updated_at} -->"
-              existing_receipts = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
+              existing_receipts = api(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
               status_line = "\n".join([
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
