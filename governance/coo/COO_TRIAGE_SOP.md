@@ -189,6 +189,17 @@ Stop the affected path and escalate when:
 
 This SOP is a proposed governance document pending Founder/COO review. Its presence in GitHub does not prove automated enforcement. The Role Catalogue and Role Routing documents currently observed on `main` are also drafts. The Council Charter contains an explicit Founder-approval/delegation statement for the 21 December governance section and explicit reserved approval boundaries; however, the Notion page currently reports verification state `unverified`. The two CEO Decisions databases and the CEO Actions database were queried in active and all/archived views and returned zero rows. Treat the charter as located/read governance evidence while keeping formal page verification open and recording the absence of a retrievable decision/action ledger. The charter explicitly requires separate approval for PR merges, main-branch changes, production code, secrets, Auth/RLS/DB/schema/migrations, permissions, spend and external actions. The San3a security audit located in Notion is historical technical-risk evidence, not an approved security policy. No autonomous COO runtime, durable append-only decision ledger, business-role RBAC gate or runtime policy enforcement was evidenced in this review. Until those controls are implemented and tested, compliance is demonstrated only through completed manual records and independent review.
 
+### 10.1 Current workflow source-review findings
+
+The current \`.github/workflows/daily-repository-activity.yml\` on \`main\` has material gaps that this SOP must not conceal:
+- Restricted-action negation regexes are double-escaped, so Arabic/English negative constraints can still be interpreted as positive requests; Issue #5 demonstrates the resulting false BLOCKED receipt.
+- The planning gate accepts any historical READY receipt instead of the latest state and does not verify that the receipt comment was authored by the controller bot.
+- Receipt comments have no event-level idempotency marker; repeated events can create conflicting receipts. The handover sequence is check → create child issue → post marker, without a durable atomic idempotency ledger.
+- Repository OWNER association is treated in code as business-role verification/Founder identity, contrary to the Charter's distinction between account authentication and business authority.
+- The current workflow report itself says append-only transition ledger, multi-party approval, non-owner business-role mapping, agent-to-agent report delivery and AI agent runtime are NOT_IMPLEMENTED.
+
+A separate draft code PR is being prepared for limited fixes to negation detection, receipt freshness/authenticity and event/child-handover duplicate guards. Those proposed changes are not live, not runtime-tested, and do not resolve the business-role mapping or durable append-only ledger gaps. Until the controls are implemented and verified, compliance is demonstrated only through completed manual records and independent review.
+
 ## 11. Change control
 
 Any revision to authority, approval gates, status meanings or mandatory boundaries requires Founder review and a versioned change record. Routine editorial corrections may be proposed by COO but must not silently alter policy meaning.
