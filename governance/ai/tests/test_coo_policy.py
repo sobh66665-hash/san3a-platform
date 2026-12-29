@@ -3,7 +3,7 @@ import json
 import unittest
 
 from governance.ai.coo_policy import (
-    classify_action, validate_decision_record, chained_event, verify_chain, is_intake_issue,
+    classify_action, validate_decision_record, chained_event, verify_chain, is_intake_issue, GOVERNANCE_ENGINE_VERSION,
 )
 
 
@@ -47,6 +47,9 @@ class FounderByExceptionPolicyTests(unittest.TestCase):
         altered = dict(second)
         altered["payload_json"] = altered["payload_json"].replace("HOLD", "ALLOW")
         self.assertFalse(verify_chain([first, altered]))
+
+    def test_governance_engine_version_is_current(self):
+        self.assertEqual(GOVERNANCE_ENGINE_VERSION, "1.1.0")
 
     def test_pull_request_comment_is_not_an_intake_issue(self):
         self.assertFalse(is_intake_issue({"number": 42, "pull_request": {"url": "https://api.github.com/..."} }))
