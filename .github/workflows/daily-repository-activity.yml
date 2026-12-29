@@ -69,7 +69,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, datetime, json, os, re, urllib.request, urllib.error
-          from governance.ai.coo_policy import classify_action, is_intake_issue
+          from governance.ai.coo_policy import classify_action, is_intake_issue, GOVERNANCE_ENGINE_VERSION
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -225,7 +225,7 @@ jobs:
           def mandatory_governance_gate(fields, assets_ready=False):
               governance_ok = (
                   assets_ready
-                  and fields.get("governance_version", "") == "1.0.0"
+                  and fields.get("governance_version", "") == GOVERNANCE_ENGINE_VERSION
                   and fields.get("governance_review", "").upper() == "PASS"
                   and bool(fields.get("governance_evidence", "").strip())
               )
@@ -275,7 +275,7 @@ jobs:
                           governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields, GOVERNANCE_ASSETS_READY)
                           missing = [key for key in required if not fields.get(key)]
                           if not governance_gate_ok:
-                              missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
+                              missing.append("valid governance review (governance_version=1.1.0, governance_review=PASS, governance_evidence)")
                           if not reference_gate_ok:
                               missing.append("valid mandatory reference review (reference_review=PASS, approved reference_ids, reference_evidence)")
                           restricted_value = fields.get("restricted", "").lower()
@@ -572,8 +572,8 @@ jobs:
               ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
               ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
               ("governance gate rejects missing review", mandatory_governance_gate({})[0], False),
-              ("governance gate rejects unavailable assets by default", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], False),
-              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
+              ("governance gate rejects unavailable assets by default", mandatory_governance_gate({"governance_version":GOVERNANCE_ENGINE_VERSION,"governance_review":"PASS","governance_evidence":"policy section 5"})[0], False),
+              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":GOVERNANCE_ENGINE_VERSION,"governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
               ("reference gate rejects missing review", mandatory_governance_gate({})[1], False),
               ("reference gate rejects unknown reference ID", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"UNAPPROVED","reference_evidence":"source record"})[1], False),
               ("reference gate accepts approved cited source", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"NIST-AIRMF, OECD-AI","reference_evidence":"NIST AI RMF Govern function; OECD AI Principles"})[1], True),
