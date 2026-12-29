@@ -21,6 +21,6 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout source
-        uses: actions/checkout@11d596a1f5e3b5f1b7c8d6a9a4b8b6c2e0f5a5f1 # v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Run Founder-by-Exception and audit ledger tests
         run: python3 -m unittest discover -s governance/ai/tests -p 'test_*.py' -v
