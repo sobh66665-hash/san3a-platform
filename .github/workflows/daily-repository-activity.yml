@@ -31,8 +31,12 @@ concurrency:
 jobs:
   lifecycle-and-operations:
     name: Run lifecycle controls and collect evidence
-    # This workflow has issues:write and must never execute PR-controlled code.
-    if: github.event_name != 'pull_request' && !(github.event_name == 'issue_comment' && github.event.issue.pull_request)
+    # Keep write-capable intake automation restricted when this repository is public.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.issue.author_association == 'OWNER') ||
+      (github.event_name == 'issue_comment' && github.event.comment.author_association == 'OWNER' && github.event.issue.pull_request == null)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
