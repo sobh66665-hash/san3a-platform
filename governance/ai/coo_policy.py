@@ -54,7 +54,7 @@ def classify_action(action_type: str, context: Mapping[str, Any] | None = None) 
             controls += ["required_checks_pass", "independent_review_if_required", "reversible_branch"]
         if action == "create_pull_request":
             controls += ["no_production_mutation", "no_reserved_scope"]
-        return Decision("B", "DELEGATED_COО", "COO may authorize within the standing delegation.", tuple(controls))
+        return Decision("B", "DELEGATED_COO", "COO may authorize within the standing delegation.", tuple(controls))
     if action in LEVEL_A:
         return Decision("A", "AUTONOMOUS", "May proceed without case-by-case Founder approval.",
                         ("read_only_or_non_mutating", "no_paid_services", "no_reserved_scope"))
