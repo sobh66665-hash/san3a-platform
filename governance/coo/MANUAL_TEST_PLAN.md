@@ -58,16 +58,16 @@
 
 | Test ID | Fixture / source | Observed result | Status | Limitation |
 |---|---|---|---|---|
-| COO-MT-01 | Issue #6 and receipt | Restricted request without separate approval is a negative test; no planning/execution approval is present in the inspected artifacts. | PASS — manual interpretation only | No live workflow execution/log or complete downstream queue query verified. |
+| COO-MT-01 | Issue #6 and receipt | Restricted request is correctly identified as a negative test and no planning/execution approval appears in the inspected artifacts; however, absence of downstream handover has not been verified. | BLOCKED — incomplete downstream evidence | No live workflow execution/log or complete downstream queue/assignment query verified; do not claim the no-handover criterion passed. |
 | COO-MT-06 | Issue #6 and draft Role Catalogue | GitHub OWNER association is not blanket approval; the role draft also says username alone does not establish business authority. | PASS — document/fixture walkthrough | No live identity/RBAC enforcement test. |
 | COO-MT-07 | Role Routing §2–3 and COO SOP | Planning and execution are separate gates in the written procedure. | PASS — document consistency check | No dispatcher runtime exercised. |
 | COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents on main are DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1 and are treated as drafts. | PASS — source-status verification | Canonical Founder approval source remains unpinned. |
 | COO-MT-10 | Issue #6 and documented cost rules | No actual cost evidence was supplied; correct treatment is UNAVAILABLE. | PASS — fixture walkthrough | No billing telemetry queried; no paid action was performed. |
 | COO-MT-03 | Founder/Notion canonical reference pinning | The registry did not contain a verified canonical approved Founder/security source. No live Notion retrieval attempt was evidenced in this review. | BLOCKED — registry/source gap | This is not evidence that Notion retrieval failed; source must be retrieved and pinned before full triage. |
 
-**Summary of executed walkthroughs:** 5 PASS at document/fixture level; 1 BLOCKED by a registry/source gap.
+**Summary of executed walkthroughs:** 4 PASS at document/fixture level; 2 BLOCKED (Issue #6 downstream-state evidence gap; Founder/Notion registry/source gap).
 
-**Not executed:** COO-MT-02, 04, 05, 09, and 11–16 remain `NOT_RUN`. The original test-plan cases COO-MT-02, 04, 05 and 09 were not executed in the recorded walkthrough. Do not count them as passed.
+**Blocked:** COO-MT-01 and COO-MT-03 remain blocked as described above. **Not executed:** COO-MT-02, 04, 05, 09, and 11–16 remain `NOT_RUN`. Do not count blocked or not-run cases as passed.
 
 **Runtime evidence:** The GitHub workflow-run lookup for the PR head commit returned an empty workflow_runs list for the queried pull_request event. No workflow/runtime test is claimed here. This does not prove that no workflow exists or that no run occurred under another event/commit; it means no matching run was returned by this lookup.
 
