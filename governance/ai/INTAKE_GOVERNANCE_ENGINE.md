@@ -1,5 +1,5 @@
 # San3a Intake Controller — Internal Governance Engine
-Version: 1.0.0
+Version: 1.1.0
 Status: Proposed control baseline; enforceability is limited to the checks explicitly implemented in the workflow.
 
 ## 1. Purpose and mandatory rule
@@ -66,3 +66,9 @@ If either mandatory review cannot be completed, if the reference registry is una
 
 ## 9. Implementation boundary
 This document defines required controls. It does not by itself prove runtime enforcement. Runtime enforcement must be evidenced by workflow code, tests, authentic execution logs, and tamper-resistant decision records. Until append-only ledger and verified role mapping exist, those controls remain NOT_IMPLEMENTED / NOT_VERIFIED.
+
+
+## 10. Founder-by-Exception operating delegation
+The controlling standing delegation is `FOUNDER_BY_EXCEPTION_DELEGATION.md` (version 1.0.0). The COO owns routine operational decisions at Levels A-C and must solve, decompose, safely defer, or route around ordinary blockers without interrupting the Founder. Founder escalation is restricted to Level D matters defined in that charter. Silence is never approval, and no routine email approval loop is permitted for delegated work. The charter does not authorize spending, production, DB/Auth/RLS, secrets, release, or other Founder-reserved actions prohibited by existing project instructions.
+
+The delegation is effective as a governance decision, but technical enforcement is NOT_VERIFIED until the runtime implements authenticated COO authority, decision records, escalation routing and evidence-backed tests. Documentation alone is not proof of autonomous agent execution.
