@@ -397,7 +397,6 @@ jobs:
           criteria_missing = not TASK_ACCEPTANCE.strip()
           requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
-          requester_role_verified = False  # Repository ownership is not a business-role mapping.
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
           # Detect an explicitly requested restricted action, not a request that merely says it must NOT happen.
