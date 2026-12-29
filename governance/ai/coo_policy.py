@@ -34,6 +34,7 @@ LEVEL_D = {
     "sensitive_data_transfer",
 }
 
+
 @dataclass(frozen=True)
 class Decision:
     level: str
@@ -41,43 +42,62 @@ class Decision:
     reason: str
     required_controls: tuple[str, ...] = ()
 
+
 def classify_action(action_type: str, context: Mapping[str, Any] | None = None) -> Decision:
     action = (action_type or "").strip().lower()
-    ctx = context or {}
     if action in LEVEL_D:
-        reason = ("The request contains a restricted action; Founder approval is required. "
-                  "The exact restricted subtype must remain recorded in the intake evidence."
-                  if action == "founder_reserved_action"
-                  else "Founder approval is required for this reserved action.")
+        reason = (
+            "The request contains a restricted action; Founder approval is required. "
+            "The exact restricted subtype must remain recorded in the intake evidence."
+            if action == "founder_reserved_action"
+            else "Founder approval is required for this reserved action."
+        )
         return Decision("D", "FOUNDER_RESERVED", reason)
     if action in LEVEL_C:
-        return Decision("C", "COO_DECISION", "COO decides, records rationale and continues unaffected work.",
-                        ("document_alternatives", "record_impact", "record_rollback_or_containment"))
+        return Decision(
+            "C", "COO_DECISION",
+            "COO decides, records rationale and continues unaffected work.",
+            ("document_alternatives", "record_impact", "record_rollback_or_containment"),
+        )
     if action in LEVEL_B:
         controls = ["stay_within_approved_scope", "record_evidence"]
         if action == "low_risk_internal_code_change":
             controls += ["required_checks_pass", "independent_review_if_required", "reversible_branch"]
         if action == "create_pull_request":
             controls += ["no_production_mutation", "no_reserved_scope"]
-        return Decision("B", "DELEGATED_COO", "COO may authorize within the standing delegation.", tuple(controls))
+        return Decision(
+            "B", "DELEGATED_COO",
+            "COO may authorize within the standing delegation.", tuple(controls),
+        )
     if action in LEVEL_A:
-        return Decision("A", "AUTONOMOUS", "May proceed without case-by-case Founder approval.",
-                        ("read_only_or_non_mutating", "no_paid_services", "no_reserved_scope"))
-    return Decision("C", "COO_REVIEW_REQUIRED",
-                    "Unknown or ambiguous action defaults to COO review; it is not Founder escalation by default.",
-                    ("clarify_action", "assess_scope_risk_cost_and_reversibility"))
+        return Decision(
+            "A", "AUTONOMOUS",
+            "May proceed without case-by-case Founder approval.",
+            ("read_only_or_non_mutating", "no_paid_services", "no_reserved_scope"),
+        )
+    return Decision(
+        "C", "COO_REVIEW_REQUIRED",
+        "Unknown or ambiguous action defaults to COO review; it is not Founder escalation by default.",
+        ("clarify_action", "assess_scope_risk_cost_and_reversibility"),
+    )
+
 
 def validate_decision_record(record: Mapping[str, Any]) -> tuple[bool, tuple[str, ...]]:
-    required = ("request_id", "action_type", "authority_level", "disposition",
-                "decision_maker", "timestamp_utc", "rationale", "evidence")
+    required = (
+        "request_id", "action_type", "authority_level", "disposition",
+        "decision_maker", "timestamp_utc", "rationale", "evidence",
+    )
     missing = tuple(key for key in required if not str(record.get(key, "")).strip())
     return (not missing, missing)
 
+
 def chained_event(previous_hash: str, payload: Mapping[str, Any]) -> dict[str, str]:
-    """Create a tamper-evident link; durable append-only storage is a separate runtime concern."""
+    """Create a hash-chain link compatible with the SQLite audit ledger."""
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    digest = sha256((previous_hash + "\\n" + canonical).encode("utf-8")).hexdigest()
+    # Keep this delimiter identical to audit_ledger._event_hash.
+    digest = sha256((previous_hash + "\n" + canonical).encode("utf-8")).hexdigest()
     return {"previous_hash": previous_hash, "event_hash": digest, "payload_json": canonical}
+
 
 def verify_chain(events: list[Mapping[str, str]]) -> bool:
     previous = "GENESIS"
@@ -86,7 +106,9 @@ def verify_chain(events: list[Mapping[str, str]]) -> bool:
             return False
         try:
             payload = json.loads(event["payload_json"])
-        except (KeyError, json.JSONDecodeError):
+        except (KeyError, TypeError, json.JSONDecodeError):
+            return False
+        if not isinstance(payload, dict):
             return False
         expected = chained_event(previous, payload)["event_hash"]
         if event.get("event_hash") != expected:
