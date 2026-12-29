@@ -175,13 +175,16 @@ jobs:
                           restricted_value = fields.get("restricted", "").lower()
                           if missing:
                               COO_DECISION_RESULT = "REJECTED: approval package incomplete; missing " + ", ".join(missing) + "."
-                          elif not (restricted_value == "not_required" or restricted_value.startswith("approved:")):
-                              COO_DECISION_RESULT = "REJECTED: restricted must be NOT_REQUIRED or APPROVED: <separate approval evidence reference>."
+                          elif restricted_value != "not_required":
+                              COO_DECISION_RESULT = "REJECTED: restricted actions cannot pass this planning gate; explicitly exclude them from scope or use a separate reserved approval process."
                           else:
                               existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
                               existing = existing_comments if isinstance(existing_comments, list) else []
+                              has_intake_receipt = any("San3a Intake Controller — automatic receipt" in (item.get("body") or "") and "READY_FOR_COO_TRIAGE" in (item.get("body") or "") for item in existing)
                               prior_handover = any("PLANNING HANDOVER CREATED:" in (item.get("body") or "") for item in existing)
-                              if prior_handover:
+                              if not has_intake_receipt:
+                                  COO_DECISION_RESULT = "REJECTED: no successful READY_FOR_COO_TRIAGE intake receipt exists on this request."
+                              elif prior_handover:
                                   COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
                               else:
                                   parent_url = ISSUE.get("html_url", f"https://github.com/{REPO}/issues/{ISSUE_NUMBER}")
@@ -218,6 +221,7 @@ jobs:
                                   handover_number = created.get("number", "UNKNOWN")
                                   api_write(f"issues/{ISSUE_NUMBER}/comments", {
                                       "body": "\n".join([
+                                          "PLANNING HANDOVER CREATED:",
                                           "## COO decision: APPROVED_FOR_PLANNING",
                                           f"- Request: SAN3A-ISSUE-{ISSUE_NUMBER}",
                                           f"- Decision maker: @{ACTOR}",
@@ -669,6 +673,9 @@ jobs:
                       print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
               except Exception as exc:
                   print(f"INTAKE_COMMENT_FAILED: {exc}")
+
+          if COO_DECISION_RESULT:
+              lines += ["", "## COO decision processing", f"- {COO_DECISION_RESULT}", "- Planning handover, if created, authorizes planning only; it does not authorize execution."]
 
           os.makedirs("report", exist_ok=True)
           with open("report/san3a-daily-operations.md", "w", encoding="utf-8") as f:
