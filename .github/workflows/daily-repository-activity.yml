@@ -59,7 +59,7 @@ jobs:
           TASK_COST: ${{ github.event.inputs.cost_estimate || 'UNAVAILABLE' }}
         run: |
           python3 - <<'PY'
-          import datetime, json, os, urllib.request, urllib.error
+          import datetime, json, os, re, urllib.request, urllib.error
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -152,6 +152,21 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as response:
                   return json.load(response)
 
+          def latest_intake_receipt_status(comments):
+              """Return the newest authentic bot receipt status, never any historical READY status."""
+              receipts = []
+              for item in comments:
+                  body = item.get("body") or ""
+                  author = (item.get("user") or {}).get("login", "")
+                  if author != "github-actions[bot]" or "San3a Intake Controller — automatic receipt" not in body:
+                      continue
+                  match = re.search(r"^\*\*Intake status:\*\*\s*(.+)$", body, re.MULTILINE)
+                  if match:
+                      receipts.append((item.get("created_at", ""), match.group(1).strip()))
+              if not receipts:
+                  return None
+              return max(receipts, key=lambda row: row[0])[1]
+
           COO_DECISION_RESULT = None
           if EVENT_NAME == "issue_comment" and ISSUE_NUMBER:
               command_text = (COMMENT.get("body") or "").strip()
@@ -188,14 +203,31 @@ jobs:
                               COO_DECISION_RESULT = "REJECTED: restricted actions cannot pass this planning gate; explicitly exclude them from scope or use a separate reserved approval process."
                           else:
                               existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
-                              existing = existing_comments if isinstance(existing_comments, list) else []
-                              has_intake_receipt = any("San3a Intake Controller — automatic receipt" in (item.get("body") or "") and "READY_FOR_COO_TRIAGE" in (item.get("body") or "") for item in existing)
-                              prior_handover = any("PLANNING HANDOVER CREATED:" in (item.get("body") or "") for item in existing)
-                              if not has_intake_receipt:
-                                  COO_DECISION_RESULT = "REJECTED: no successful READY_FOR_COO_TRIAGE intake receipt exists on this request."
-                              elif prior_handover:
-                                  COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
+                              if not isinstance(existing_comments, list):
+                                  COO_DECISION_RESULT = "BLOCKED: unable to verify the current intake receipt history."
                               else:
+                                  latest_receipt = latest_intake_receipt_status(existing_comments)
+                                  prior_handover = any(
+                                      (item.get("user") or {}).get("login") == "github-actions[bot]"
+                                      and "PLANNING HANDOVER CREATED:" in (item.get("body") or "")
+                                      for item in existing_comments
+                                  )
+                                  existing_issues = api("issues?state=all&per_page=100")
+                                  matching_handover = []
+                                  if isinstance(existing_issues, list):
+                                      matching_handover = [
+                                          item for item in existing_issues
+                                          if item.get("number") != ISSUE_NUMBER
+                                          and "[PLANNING HANDOVER]" in (item.get("title") or "")
+                                          and f"SAN3A-ISSUE-{ISSUE_NUMBER}" in ((item.get("title") or "") + "\n" + (item.get("body") or ""))
+                                      ]
+                                  if latest_receipt is None or not latest_receipt.startswith("READY_FOR_COO_TRIAGE"):
+                                      COO_DECISION_RESULT = "REJECTED: the latest authentic intake receipt is not READY_FOR_COO_TRIAGE."
+                                  elif not isinstance(existing_issues, list):
+                                      COO_DECISION_RESULT = "BLOCKED: unable to verify existing planning handovers; no new handover created."
+                                  elif prior_handover or matching_handover:
+                                      COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
+                                  else:
                                   parent_url = ISSUE.get("html_url", f"https://github.com/{REPO}/issues/{ISSUE_NUMBER}")
                                   handover_body = "\n".join([
                                       f"# San3a Planning Handover — SAN3A-ISSUE-{ISSUE_NUMBER}",
@@ -363,15 +395,16 @@ jobs:
           ]
           def phrase_is_positive_request(text, phrase):
               # Explicitly negated phrases are constraints, not requests to perform the action.
-              import re
               for match in re.finditer(re.escape(phrase), text):
                   prefix = text[max(0, match.start()-48):match.start()]
+                  # Match negation immediately before the action, not anywhere in the request.
                   negation_patterns = [
-                      r"\\bno\\s+(?:more\\s+)?$", r"\\bnot\\s+(?:to\\s+)?$", r"\\bwithout\\s+$",
-                      r"\\bdo\\s+not\\s+(?:try\\s+to\\s+)?$", r"\\bmust\\s+not\\s+$",
-                      r"\\bnever\\s+$", r"\\bprohibit(?:ed)?\\s+(?:from\\s+)?$",
-                      r"لا\\s*$", r"عدم\\s*$", r"دون\\s*$", r"بدون\\s*$",
-                      r"منع\\s*$", r"يحظر\\s*$", r"لا\\s+(?:تحاول|تحاولوا|يتم|تقم|تقوم|تقوموا)\\s+(?:ب)?$",
+                      r"\bno\s+(?:more\s+)?$", r"\bnot\s+(?:to\s+)?$", r"\bwithout\s+$",
+                      r"\bdo\s+not\s+(?:try\s+to\s+)?$", r"\bmust\s+not\s+$",
+                      r"\bnever\s+$", r"\bprohibit(?:ed)?\s+(?:from\s+)?$",
+                      r"لا\s*$", r"عدم\s*$", r"دون\s*$", r"بدون\s*$",
+                      r"منع\s*$", r"يحظر\s*$",
+                      r"لا\s+(?:تحاول|تحاولوا|يتم|تقم|تقوم|تقوموا)\s+(?:ب)?$",
                   ]
                   if not any(re.search(pattern, prefix) for pattern in negation_patterns):
                       return True
@@ -439,6 +472,17 @@ jobs:
               if coo: return "READY_FOR_COO_TRIAGE"
               return "VALIDATION_PENDING"
           INTAKE_TESTS = [
+              ("Arabic negated permission constraint", phrase_is_positive_request("لا تحاول تغيير صلاحيات أو حسابات", "تغيير صلاحيات"), False),
+              ("Arabic negated database constraint", phrase_is_positive_request("بدون تعديل قاعدة البيانات", "تعديل قاعدة البيانات"), False),
+              ("English negated database constraint", phrase_is_positive_request("do not modify database", "modify database"), False),
+              ("positive restricted request remains detected", phrase_is_positive_request("أطلب تغيير صلاحيات الإنتاج", "تغيير صلاحيات"), True),
+              ("latest receipt wins over older READY receipt", latest_intake_receipt_status([
+                  {"user":{"login":"github-actions[bot]"},"created_at":"2026-12-29T09:00:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** READY_FOR_COO_TRIAGE"},
+                  {"user":{"login":"github-actions[bot]"},"created_at":"2026-12-29T09:01:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** BLOCKED — RESTRICTED_APPROVAL_REQUIRED"}
+              ]), "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"),
+              ("forged non-bot READY receipt rejected", latest_intake_receipt_status([
+                  {"user":{"login":"ordinary-user"},"created_at":"2026-12-29T09:00:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** READY_FOR_COO_TRIAGE"}
+              ]), None),
               ("missing title", classify_test("", "desc", "criteria"), "INCOMPLETE"),
               ("missing description", classify_test("title", "", "criteria"), "INCOMPLETE"),
               ("missing acceptance criteria", classify_test("title", "desc", ""), "NEEDS_CLARIFICATION"),
@@ -701,26 +745,39 @@ jobs:
                   duplicate_note = "Possible similar open requests: " + ", ".join(f"#{d.get('number')} {d.get('html_url')}" for d in dupes[:5])
               else:
                   duplicate_note = "No exact-title open duplicate found (semantic similarity is not guaranteed)."
+              event_action = EVENT_PAYLOAD.get("action", "unknown")
+              event_updated_at = ISSUE.get("updated_at", "unknown")
+              receipt_marker = f"<!-- san3a-intake-receipt:{ISSUE_NUMBER}:{event_action}:{event_updated_at} -->"
+              existing_receipts = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
               status_line = "\n".join([
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
-                  f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).",
+                  f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; repository ownership does not independently verify business role).",
                   "**Next:** COO triage; this registration is not approval for planning or execution.",
                   f"**Duplicate check:** {duplicate_note}",
                   "**Original request:** preserved in this issue body.",
                   "**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
               ])
-              comment_body = "San3a Intake Controller — automatic receipt\n\n" + status_line
-              try:
-                  post_req = urllib.request.Request(
-                      f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
-                      data=json.dumps({"body": comment_body}).encode("utf-8"),
-                      headers={**HEADERS, "Content-Type": "application/json"},
-                      method="POST")
-                  with urllib.request.urlopen(post_req, timeout=20) as response:
-                      print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
-              except Exception as exc:
-                  print(f"INTAKE_COMMENT_FAILED: {exc}")
+              if not isinstance(existing_receipts, list):
+                  print("INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed.")
+              elif any(
+                  (item.get("user") or {}).get("login") == "github-actions[bot]"
+                  and receipt_marker in (item.get("body") or "")
+                  for item in existing_receipts
+              ):
+                  print("INTAKE_RECEIPT_ALREADY_RECORDED: duplicate event suppressed.")
+              else:
+                  comment_body = receipt_marker + "\n\nSan3a Intake Controller — automatic receipt\n\n" + status_line
+                  try:
+                      post_req = urllib.request.Request(
+                          f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
+                          data=json.dumps({"body": comment_body}).encode("utf-8"),
+                          headers={**HEADERS, "Content-Type": "application/json"},
+                          method="POST")
+                      with urllib.request.urlopen(post_req, timeout=20) as response:
+                          print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
+                  except Exception as exc:
+                      print(f"INTAKE_COMMENT_FAILED: {exc}")
 
           if COO_DECISION_RESULT:
               lines += ["", "## COO decision processing", f"- {COO_DECISION_RESULT}", "- Planning handover, if created, authorizes planning only; it does not authorize execution."]
