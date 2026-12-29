@@ -62,3 +62,38 @@ The Founder records an explicit decision:
 Until recorded, status remains PENDING_FOUNDER_APPROVAL. Silence is not approval. A protective pause for an immediate risk may be applied under existing authority, but no permanent role consequence is inferred solely from a pending exam result.
 
 The COO preserves the submitted package and the Founder's decision as linked, versioned evidence. A weekly report must never claim approval without the corresponding decision record.
+
+
+## 9. Mandatory weekly reference-currency scan
+The COO/reference custodian performs and records a weekly scan for every active source pack, including sources with no changes. This is a check of source currency, not a claim that every reference has changed.
+
+For each source, check the official publisher/standards-body/regulator page and any official updates, errata, amendment, revision, withdrawal or release notice. Record the exact page/feed, URL, UTC check timestamp, reviewer, current edition/version, last-known edition/version, evidence and outcome.
+
+Use only these outcomes:
+- UPDATED — official new version/change confirmed; record old/new version, release/effective date and impact.
+- NO_NEW_UPDATE_FOUND — official relevant page/feed was checked and no newer applicable update was identified. State the page checked and date; where useful state that the publisher has not issued a new edition/notice since the previous check.
+- POSSIBLE_UPDATE_REQUIRES_REVIEW — notice/version exists but authenticity or applicability remains unresolved.
+- UNAVAILABLE_TO_VERIFY — access blocked, source broken, paywall prevents relevant verification, or publisher information is ambiguous; specify the reason and owner/date for retry.
+- SUPERSEDED_OR_WITHDRAWN — publisher confirms replacement/withdrawal; identify replacement and impact.
+- NOT_CHECKED — no evidence of a completed check. This is an exception, never equivalent to NO_NEW_UPDATE_FOUND.
+
+A Friday report must show one row per active reference and a roll-up of all six outcomes. It must explicitly disclose unverified or unchecked sources and why. Do not infer that nothing changed from an unchanged URL, a search-engine snippet, an old cached copy or absence of a notice in an unreviewed feed. Do not claim full-text currency for paywalled standards when only the public catalogue page was accessible.
+
+For each verified change, create an impact record covering affected roles, role procedures, exam blueprint/questions/answer keys, training, controls and policy. A new professional standard does not automatically amend San3a policy; changes follow the existing approval path. If applicability is unclear, set UNDER_REVIEW and do not test a disputed interpretation as settled fact.
+
+### Weekly reference scan record
+- scan_id / reporting_week:
+- source_id / exact_title:
+- publisher / official_page_or_feed:
+- edition_version_last_confirmed:
+- edition_version_newly_found:
+- checked_at_utc:
+- checked_by:
+- outcome: UPDATED / NO_NEW_UPDATE_FOUND / POSSIBLE_UPDATE_REQUIRES_REVIEW / UNAVAILABLE_TO_VERIFY / SUPERSEDED_OR_WITHDRAWN / NOT_CHECKED
+- evidence_url_or_capture_reference:
+- reason_if_no_update_or_unavailable:
+- impact_assessment:
+- owner_and_due_date:
+- independent_check_if_material:
+
+The Independent Reviewer samples the weekly scan, checks source identity/version and challenges unsupported NO_NEW_UPDATE_FOUND claims. Friday's Founder package includes the full register status and scan evidence. If no update was found, report that plainly; it is not a deficiency when the check is evidenced.
