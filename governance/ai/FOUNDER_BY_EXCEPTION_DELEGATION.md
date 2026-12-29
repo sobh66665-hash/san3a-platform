@@ -92,7 +92,13 @@ Reports must distinguish EXECUTED, VERIFIED, IN_PROGRESS, BLOCKED and PROPOSED. 
 Every material COO decision records: Request ID; original request; decision; authority level; decision-maker; UTC timestamp; rationale; alternatives considered; risk and cost; evidence; affected scope; reversibility/rollback; review condition; and state transition.
 The record must be append-only or tamper-evident in the eventual runtime. Until technically implemented and tested, label the ledger NOT_IMPLEMENTED; a GitHub comment or workflow artifact alone is not an immutable ledger.
 
-## 8. Runtime truth and rollout
+## 8. Audit ledger implementation status
+
+A local SQLite append-only ledger prototype now exists at `governance/ai/audit_ledger.py`. It uses transactional appends, update/delete-blocking triggers, a sequential hash chain, reopen verification, and tamper-detection tests. Its tests demonstrate local-file persistence across object reopen and detection of ordinary or privileged payload alteration.
+
+This is **not yet the operational San3a decision ledger**: the prototype is not wired into the GitHub intake workflow or a hosted runtime; no persistent access-controlled volume, backup/restore process, external signed hash anchor, retention policy, or independent access review is configured. A privileged host/database owner can still replace the file or remove triggers. Do not place secrets, credentials, payment data, or unnecessary personal data in event payloads. Until those deployment and control requirements are independently verified, the operational ledger remains **NOT_IMPLEMENTED / NOT_DEPLOYED**.
+
+## 9. Runtime truth and rollout
 This charter defines the approved operating model. It does not prove that GitHub Actions currently instantiates a COO agent or can autonomously perform these decisions. Until an agent runtime, authenticated COO identity, decision ledger and delivery mechanism are implemented and tested:
 - GitHub automation may validate and report controls only.
 - Do not represent workflow automation as an AI COO or claim autonomous execution.
