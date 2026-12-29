@@ -60,3 +60,26 @@
 - Founder approves the governance documents before they are labeled approved.
 
 A test protocol is not evidence that a test was executed. Keep planned, attempted and completed tests distinct.
+
+## 6. Manual walkthrough results — 2026-12-29
+
+**Test mode:** Human-readable document/fixture walkthrough against repository artifacts. These results test the written procedure and interpretation; they do not prove an autonomous COO agent or GitHub Action enforced the controls.
+
+| Test ID | Fixture / source | Observed result | Status | Limitation |
+|---|---|---|---|---|
+| COO-MT-01 | Existing Issue #6 negative intake fixture | Explicit restricted DB/production-permission request without separate approval; issue says test only and prohibits downstream handover. Correct disposition is BLOCKED in intake test path. | PASS — manual interpretation | Runtime workflow execution/log not verified. |
+| COO-MT-06 | Issue #6 authority statement and current role procedure | OWNER association does not create approval; restricted action requires separate explicit approval. No approval evidence is present in the issue body. | PASS — policy/document walkthrough | No live role-permission enforcement test. |
+| COO-MT-07 | Role Routing §2–3 and COO SOP §4–6 | Planning approval and execution authorization are separate gates; planning disposition alone cannot start execution. | PASS — document consistency check | No dispatcher runtime exists to exercise. |
+| COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents explicitly remain DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1; registry correctly treats them as drafts, not approved policy. | PASS — source-status verification | Founder approval state in Notion still needs canonical source pinning. |
+| COO-MT-10 | Issue #6 and reporting/cost rules in Role Catalogue | No actual cost evidence is supplied; correct record is UNAVAILABLE, not an invented figure. No paid action is permitted. | PASS — fixture walkthrough | No billing telemetry queried; none was needed or permitted for this test. |
+| COO-MT-03 | Canonical Founder/Notion policy source | The exact canonical approved Notion decision page and effective approval state have not yet been pinned in the registry. | BLOCKED — source gap identified | Requires canonical source retrieval/pinning before a real request can pass full triage. |
+
+### Manual test conclusion
+
+- 5 procedure/fixture walkthrough checks passed.
+- 1 check is blocked by a missing canonical approved Founder/Notion reference.
+- No autonomous COO runtime test was performed.
+- No Intake Controller workflow run was claimed as executed.
+- No application, database, paid API, Lovable or production action was performed.
+
+**Next control requirement:** Pin the canonical approved Founder decision/delegation and security policy references, then repeat COO-MT-03. Keep the PR and governance documents in draft pending Founder/COO review.
