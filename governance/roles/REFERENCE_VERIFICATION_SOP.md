@@ -46,3 +46,19 @@ Retain versioned forms, answer keys, submissions, score sheets, reviewer notes, 
 
 ## 7. Capability limitation
 This SOP is documented procedure only. It does not establish a live scheduler, exam platform, independent agent identities, automated grading or persistent agent memory. Until implemented and tested, weekly assessment is manual and evidence-based. A successful GitHub workflow is not proof of professional comprehension.
+
+## 8. Founder presentation and approval every Friday
+
+The weekly exam must use progressive practical cases and both multiple-choice and essay/open-response questions, as specified in the assessment standard.
+
+Every Friday, COO compiles and presents the complete results package to the Founder. It must show role-by-role completion status, individual scores and component breakdowns, candidate answers/submission links, assessor rationale, reference verification, Independent Reviewer findings, critical-failure evidence, remediation and resit plan, and all unavailable items or process deviations.
+
+The Founder records an explicit decision:
+- APPROVED — result and follow-up accepted.
+- RETURNED_FOR_REVIEW — evidence or scoring clarification required.
+- REJECTED — result/process not accepted; reason and corrective action recorded.
+- DEFERRED — decision postponed with owner and due date.
+
+Until recorded, status remains PENDING_FOUNDER_APPROVAL. Silence is not approval. A protective pause for an immediate risk may be applied under existing authority, but no permanent role consequence is inferred solely from a pending exam result.
+
+The COO preserves the submitted package and the Founder's decision as linked, versioned evidence. A weekly report must never claim approval without the corresponding decision record.
