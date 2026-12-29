@@ -62,7 +62,7 @@ jobs:
           TASK_COST: ${{ github.event.inputs.cost_estimate || 'UNAVAILABLE' }}
         run: |
           python3 - <<'PY'
-          import datetime, json, os, re, urllib.request, urllib.error
+          import base64, datetime, json, os, re, urllib.request, urllib.error
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -156,6 +156,37 @@ jobs:
               with urllib.request.urlopen(req, timeout=20) as response:
                   return json.load(response)
 
+          def load_mandatory_governance_assets():
+              ref = os.environ.get("GITHUB_SHA", "").strip()
+              required_assets = {
+                  "governance/ai/INTAKE_GOVERNANCE_ENGINE.md": [
+                      "## 1. Purpose and mandatory rule", "## 5. Decision gate", "## 8. Fail-closed and change control"
+                  ],
+                  "governance/ai/REFERENCE_LIBRARY.md": [
+                      "## Mandatory review rule", "NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"
+                  ],
+              }
+              errors = []
+              for path, markers in required_assets.items():
+                  if not ref:
+                      errors.append("GITHUB_SHA unavailable")
+                      break
+                  item = api("contents/" + path + "?ref=" + ref)
+                  if not isinstance(item, dict) or item.get("encoding") != "base64" or not item.get("content"):
+                      errors.append(path + ": missing or unreadable")
+                      continue
+                  try:
+                      decoded = base64.b64decode(item["content"]).decode("utf-8")
+                  except Exception:
+                      errors.append(path + ": decode failed")
+                      continue
+                  missing_markers = [marker for marker in markers if marker not in decoded]
+                  if missing_markers:
+                      errors.append(path + ": required sections/IDs missing: " + ", ".join(missing_markers))
+              return len(errors) == 0, errors
+
+          GOVERNANCE_ASSETS_READY, GOVERNANCE_ASSET_ERRORS = load_mandatory_governance_assets()
+
           def latest_intake_receipt_status(comments):
               """Return the newest authentic bot receipt status, never any historical READY status."""
               receipts = []
@@ -181,9 +212,10 @@ jobs:
               return bool(configured_login) and actor.strip().lower() == configured_login.strip().lower()
 
           APPROVED_REFERENCE_IDS = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
-          def mandatory_governance_gate(fields):
+          def mandatory_governance_gate(fields, assets_ready=True):
               governance_ok = (
-                  fields.get("governance_version", "") == "1.0.0"
+                  assets_ready
+                  and fields.get("governance_version", "") == "1.0.0"
                   and fields.get("governance_review", "").upper() == "PASS"
                   and bool(fields.get("governance_evidence", "").strip())
               )
@@ -228,7 +260,7 @@ jobs:
                       reason = fields.get("reason", "")
                       if decision == "APPROVED_FOR_PLANNING":
                           required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority", "governance_version", "governance_review", "governance_evidence", "reference_review", "reference_ids", "reference_evidence"]
-                          governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields)
+                          governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields, GOVERNANCE_ASSETS_READY)
                           missing = [key for key in required if not fields.get(key)]
                           if not governance_gate_ok:
                               missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
