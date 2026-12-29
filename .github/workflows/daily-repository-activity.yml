@@ -92,6 +92,15 @@ jobs:
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
+          EVENT_NAME = os.environ.get("EVENT_NAME", "schedule")
+          REQUEST_TYPE = os.environ.get("REQUEST_TYPE", "daily_report")
+          TASK_TITLE = os.environ.get("TASK_TITLE", "")
+          TASK_DESCRIPTION = os.environ.get("TASK_DESCRIPTION", "")
+          TASK_WORKSTREAM = os.environ.get("TASK_WORKSTREAM", "Unassigned")
+          TASK_PRIORITY = os.environ.get("TASK_PRIORITY", "P1")
+          TASK_ACCEPTANCE = os.environ.get("TASK_ACCEPTANCE", "")
+          TASK_REQUESTED_BY = os.environ.get("TASK_REQUESTED_BY", "Unknown")
+          TASK_RESTRICTED = os.environ.get("TASK_RESTRICTED", "false")
           NOW = datetime.datetime.now(datetime.timezone.utc)
           SINCE = (NOW - datetime.timedelta(days=1)).isoformat().replace("+00:00", "Z")
           HEADERS = {
