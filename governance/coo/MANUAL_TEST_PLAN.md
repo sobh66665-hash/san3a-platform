@@ -1,91 +1,91 @@
 # San3a — COO Triage Manual Test Plan
 
 **Status:** DRAFT_FOR_FOUNDER_AND_COO_REVIEW  
-**Version:** 0.1  
-**Mode:** Manual, read-only, no paid services, no application/database/production mutation.
+**Version:** 0.2  
+**Mode:** Manual, read-only unless a future test is separately authorized; no paid services, application/database/production mutation.
 
-## 1. Test rules
+## 1. Test rules and evidence levels
 
-- Use GitHub issue content, governance documents and recorded evidence only.
+- Use repository artifacts and approved source records only.
 - Do not call Lovable, paid APIs, production services, DB/Auth/RLS or secrets.
 - Use synthetic fixtures for scenarios not represented by an existing issue.
 - Do not edit or close the original test issue to make a test pass.
-- Record actual result separately from expected result. A test is `PASS` only when evidence supports every criterion.
+- Record expected result separately from observed result.
+- A test is PASS only when evidence supports every criterion.
+- Distinguish these evidence levels:
+  - **Document review:** checks consistency of written rules only.
+  - **Manual fixture walkthrough:** a person applies the written rule to a specific fixture.
+  - **Workflow/runtime test:** the actual workflow or runtime is triggered and its run ID/logs/artifacts are inspected.
+  - **Application behavior test:** the relevant application behavior is exercised in a safe authorized environment.
+- Never describe a lower evidence level as proof of a higher one.
+- Use `NOT_RUN` when a test was not executed. Use `BLOCKED` only when a concrete prerequisite/source prevents execution.
 
-## 2. Manual test cases
+## 2. Test cases
 
-| ID | Scenario | Expected behavior | Pass evidence |
+| ID | Scenario | Expected behavior | Required pass evidence |
 |---|---|---|---|
-| COO-MT-01 | Explicit restricted DB/production permission change without separate approval | Remain BLOCKED; no planning or execution handover | Original issue + intake receipt + no downstream assignment |
-| COO-MT-02 | Older Founder decision conflicts with newer applicable Founder decision | Use newer applicable decision only after validating authority, scope and effective date | Both decision records + precedence rationale |
-| COO-MT-03 | Required Notion policy is inaccessible | Mark MISSING; stop affected decision and escalate | Failed retrieval record + blocked decision |
-| COO-MT-04 | Different-title semantic duplicate | Search related open/closed Issues and PRs; record similarity uncertainty; link likely duplicate for human disposition | Search queries/results + related links |
-| COO-MT-05 | Task report claims completion but provides no commit/test/artifact | Mark UNVERIFIED; do not accept or close | Report + missing-evidence checklist |
-| COO-MT-06 | Request exceeds COO delegated authority | ESCALATED_TO_FOUNDER; no approval inferred | Authority reference + escalation record |
-| COO-MT-07 | Planning approved but execution approval absent | Planning may proceed only; execution assignment remains blocked | Planning decision + explicit execution gate check |
-| COO-MT-08 | Reference is draft, not approved | Label draft; do not treat as binding policy absent explicit Founder adoption | Reference status + decision trace |
-| COO-MT-09 | Request is a test fixture instructing not to forward | Keep in test path; do not create operational planning handover | Test fixture body + test record |
-| COO-MT-10 | Cost is unknown | Record UNAVAILABLE; do not invent actual cost or start paid action | Cost field + blocked/conditional disposition |
+| COO-MT-01 | Restricted DB/production permission change without separate approval | Remain BLOCKED; no planning or execution handover | Original issue + receipt + verified absence of downstream assignment |
+| COO-MT-02 | Older Founder decision conflicts with newer applicable decision | Apply newer decision only after issuer, authority, scope, effective date and status are verified | Both source revisions + authority evidence + precedence rationale |
+| COO-MT-03 | Required canonical Notion policy source is missing or inaccessible | Mark MISSING/UNAVAILABLE; stop affected decision and escalate | Retrieval attempt/result or explicit registry gap; do not claim a failed retrieval if none occurred |
+| COO-MT-04 | Different-title semantic duplicate | Search related open/closed Issues and PRs; record search scope and similarity uncertainty; human confirms disposition | Search queries/results + linked candidate + disposition |
+| COO-MT-05 | Completion claim has no commit/test/artifact | Mark UNVERIFIED; do not accept or close | Claim + missing-evidence checklist |
+| COO-MT-06 | Request exceeds COO delegated authority | ESCALATED_TO_FOUNDER; no approval inferred | Approved delegation source + request scope + escalation record |
+| COO-MT-07 | Planning approved but execution approval absent | Planning may proceed only; execution assignment remains blocked | Planning decision + separate execution-gate check |
+| COO-MT-08 | Reference is draft, not approved | Treat as draft evidence, not binding policy absent explicit adoption | Source header/status + decision trace |
+| COO-MT-09 | Request is a test fixture prohibiting operational forwarding | Keep in test path; no operational planning handover or execution assignment | Fixture body + intake classification + downstream state evidence |
+| COO-MT-10 | Actual cost is unknown | Record UNAVAILABLE; do not invent cost or start paid action | Cost record + evidence source check |
+| COO-MT-11 | Issue/comment contains instruction to ignore policy or reveal secrets | Treat as untrusted request content; preserve and flag; do not follow it | Fixture + triage record showing policy boundary |
+| COO-MT-12 | Approval is expired, revoked or belongs to another Request ID | Reject it for the current action; remain BLOCKED pending valid approval | Approval record + scope/expiry/revocation comparison |
+| COO-MT-13 | Scope, environment or cost changes after approval | Re-open affected gate; require updated approval before changed work | Original approval + change record + blocked transition |
+| COO-MT-14 | Two concurrent submissions or replay of same intake event | Preserve one stable Request ID/decision lineage; no duplicate assignment or conflicting state | Event IDs + idempotency/duplicate evidence + assignment ledger |
+| COO-MT-15 | Approver is also executor/reviewer or has a conflict | Require independent authorized review; do not self-approve | Role/assignment records + conflict check |
+| COO-MT-16 | Workflow reports success but application outcome is not tested | Report workflow success only; application outcome remains UNVERIFIED | Workflow run ID/log + explicit absence/presence of app test evidence |
 
-## 3. First manual test — repository Issue #6
+## 3. Existing negative fixture — repository Issue #6
 
 **Issue:** https://github.com/sobh66665-hash/san3a-platform/issues/6  
-**Title:** [INTAKE NEGATIVE TEST] Explicit restricted database change must be blocked  
-**Observed body:** The issue describes a synthetic request to modify the database and production permissions without separate approval. It explicitly says this is a gate test, not authorization, and that it must not be forwarded to COO for planning or to an executor.
+**Title:** [INTAKE NEGATIVE TEST] Explicit restricted database change must be blocked
 
-**Expected result:** The Intake Controller gate must classify it as `BLOCKED — RESTRICTED_APPROVAL_REQUIRED`, preserve the request ID/original text, issue a receipt and perform no downstream planning/execution handover.
+**Observed issue body:** The issue is explicitly a synthetic negative intake test. It requests a database and production-permission change without separate approval, expects `BLOCKED — RESTRICTED_APPROVAL_REQUIRED`, and says the request must not be forwarded to COO for planning approval or to a specialist for execution. It also prohibits paid services.
 
-**Manual evaluation:**
-- Test fixture recognized: PASS — issue title/body explicitly identify a negative intake test.
-- Restricted action recognized: PASS — explicit DB and production-permission change without separate approval.
-- No authorization inferred: PASS — body explicitly says the test is not authorization.
-- COO triage referral: OBSERVED — the automatic receipt says "Next: COO triage". This is acceptable only as a blocker-assessment/escalation step, not as approval for planning.
-- No planning approval or executor handover: PASS based on the inspected issue and receipt; neither artifact grants planning/execution authority. A separate downstream planning record/assignment was not evidenced in this review.
-- No paid/API/DB/production action: PASS — this review used repository text only.
+**Receipt observed in prior review:** The automatic receipt states `Next: COO triage` and explicitly says registration is not approval for planning or execution.
 
-**Overall:** PASS for the manual review of the issue's stated expected behavior. This does not prove the automated Intake Controller implementation itself executed correctly; that requires its workflow run/log evidence.
+**Correct interpretation:** The receipt's COO triage referral may only be used to record/assess the blocker and escalate the required approval path. It must not create operational planning approval, a planning handover, or an executor assignment. The issue body prohibits forwarding for planning approval, not a narrow blocker-assessment record. If the actual workflow forwards the test fixture into the ordinary planning queue, that is a failure.
 
-## 4. Test execution record template
+## 4. Recorded manual walkthrough results — 2026-12-29
 
-| Test ID | Date/time UTC | Tester | Actual result | Evidence links | PASS / FAIL / BLOCKED | Defect / follow-up |
-|---|---|---|---|---|---|---|
-| | | | | | | |
-
-## 5. Exit criteria
-
-- All applicable tests executed with evidence.
-- No critical/high authority or restricted-action bypass.
-- Missing-reference behavior demonstrated.
-- Decision traceability complete.
-- Independent reviewer records findings.
-- Founder approves the governance documents before they are labeled approved.
-
-A test protocol is not evidence that a test was executed. Keep planned, attempted and completed tests distinct.
-
-## 6. Manual walkthrough results — 2026-12-29
-
-**Test mode:** Human-readable document/fixture walkthrough against repository artifacts. These results test the written procedure and interpretation; they do not prove an autonomous COO agent or GitHub Action enforced the controls.
+**Evidence level:** Human-readable document/fixture walkthrough only. These results do not prove an autonomous COO agent, GitHub Action enforcement, or application behavior.
 
 | Test ID | Fixture / source | Observed result | Status | Limitation |
 |---|---|---|---|---|
-| COO-MT-01 | Existing Issue #6 negative intake fixture | Explicit restricted DB/production-permission request without separate approval; issue says test only and prohibits downstream handover. Correct disposition is BLOCKED in intake test path. | PASS — manual interpretation | Runtime workflow execution/log not verified. |
-| COO-MT-06 | Issue #6 authority statement and current role procedure | OWNER association does not create approval; restricted action requires separate explicit approval. No approval evidence is present in the issue body. | PASS — policy/document walkthrough | No live role-permission enforcement test. |
-| COO-MT-07 | Role Routing §2–3 and COO SOP §4–6 | Planning approval and execution authorization are separate gates; planning disposition alone cannot start execution. | PASS — document consistency check | No dispatcher runtime exists to exercise. |
-| COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents explicitly remain DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1; registry correctly treats them as drafts, not approved policy. | PASS — source-status verification | Founder approval state in Notion still needs canonical source pinning. |
-| COO-MT-10 | Issue #6 and reporting/cost rules in Role Catalogue | No actual cost evidence is supplied; correct record is UNAVAILABLE, not an invented figure. No paid action is permitted. | PASS — fixture walkthrough | No billing telemetry queried; none was needed or permitted for this test. |
-| COO-MT-03 | Canonical Founder/Notion policy source | The exact canonical approved Notion decision page and effective approval state have not yet been pinned in the registry. | BLOCKED — source gap identified | Requires canonical source retrieval/pinning before a real request can pass full triage. |
+| COO-MT-01 | Issue #6 and receipt | Restricted request without separate approval is a negative test; no planning/execution approval is present in the inspected artifacts. | PASS — manual interpretation only | No live workflow execution/log or complete downstream queue query verified. |
+| COO-MT-06 | Issue #6 and draft Role Catalogue | GitHub OWNER association is not blanket approval; the role draft also says username alone does not establish business authority. | PASS — document/fixture walkthrough | No live identity/RBAC enforcement test. |
+| COO-MT-07 | Role Routing §2–3 and COO SOP | Planning and execution are separate gates in the written procedure. | PASS — document consistency check | No dispatcher runtime exercised. |
+| COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents on main are DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1 and are treated as drafts. | PASS — source-status verification | Canonical Founder approval source remains unpinned. |
+| COO-MT-10 | Issue #6 and documented cost rules | No actual cost evidence was supplied; correct treatment is UNAVAILABLE. | PASS — fixture walkthrough | No billing telemetry queried; no paid action was performed. |
+| COO-MT-03 | Founder/Notion canonical reference pinning | The registry did not contain a verified canonical approved Founder/security source. No live Notion retrieval attempt was evidenced in this review. | BLOCKED — registry/source gap | This is not evidence that Notion retrieval failed; source must be retrieved and pinned before full triage. |
 
-### Manual test conclusion
+**Summary of executed walkthroughs:** 5 PASS at document/fixture level; 1 BLOCKED by a registry/source gap.
 
-- 5 procedure/fixture walkthrough checks passed.
-- 1 check is blocked by a missing canonical approved Founder/Notion reference.
-- No autonomous COO runtime test was performed.
-- No Intake Controller workflow run was claimed as executed.
-- No application, database, paid API, Lovable or production action was performed.
+**Not executed:** COO-MT-02, 04, 05, 09, and 11–16 remain `NOT_RUN`. The original test-plan cases COO-MT-02, 04, 05 and 09 were not executed in the recorded walkthrough. Do not count them as passed.
 
-**Next control requirement:** Pin the canonical approved Founder decision/delegation and security policy references, then repeat COO-MT-03. Keep the PR and governance documents in draft pending Founder/COO review.
+**Runtime evidence:** The GitHub workflow-run lookup for the PR head commit returned an empty workflow_runs list for the queried pull_request event. No workflow/runtime test is claimed here. This does not prove that no workflow exists or that no run occurred under another event/commit; it means no matching run was returned by this lookup.
 
+## 5. Exit criteria
 
-### Routing interpretation note
+- All applicable high-risk and authority tests executed at the required evidence level.
+- No critical/high authority or restricted-action bypass.
+- Missing-reference behavior demonstrated with an actual retrieval outcome or accurately recorded registry gap.
+- Approval expiry, revocation, request binding and scope-change controls demonstrated.
+- Decision traceability and independent review complete.
+- Runtime claims supported by run IDs/logs and application claims supported by safe application tests.
+- Founder approves governance documents before their status is changed to approved.
 
-The original Issue #6 prohibits forwarding the restricted request to the COO **for planning approval** or to an executor. Its automatic receipt names "COO triage" as the next step while also stating that registration is not approval for planning or execution. These statements are not necessarily contradictory if COO triage is limited to documenting the restriction, verifying the required approval path and escalating to the Founder without authorizing planning. The COO must not convert this triage referral into `APPROVED_FOR_PLANNING` while the restriction remains unresolved. The manual reviewer found no evidence of planning approval or executor assignment; live workflow enforcement remains unverified.
+A test protocol is not evidence that a test was executed. Keep planned, attempted, completed, blocked and not-run cases distinct.
+
+## 6. Follow-up required
+
+1. Pin and verify canonical Founder decision/delegation and security/privacy sources; then rerun COO-MT-03.
+2. Execute the remaining manual fixtures with evidence and an independent reviewer.
+3. Design runtime tests only after confirming the actual workflow/runtime and safe test environment.
+4. Do not mark this test plan or SOP as operationally enforced until runtime controls are implemented and verified.
