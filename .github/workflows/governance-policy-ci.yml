@@ -22,5 +22,5 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Run Founder-by-Exception policy tests
+      - name: Run Founder-by-Exception and audit ledger tests
         run: python3 -m unittest discover -s governance/ai/tests -p 'test_*.py' -v
