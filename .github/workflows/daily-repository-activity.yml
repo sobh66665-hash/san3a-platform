@@ -393,6 +393,7 @@ jobs:
               "- Paid APIs and external paid services: **not invoked**.",
               "",
               "## Operating report",
+              f"- Mandatory governance assets: {'VERIFIED' if GOVERNANCE_ASSETS_READY else 'UNAVAILABLE — ' + '; '.join(GOVERNANCE_ASSET_ERRORS)}",
           ]
           # Task Intake SOP v1.1 — operational rules and bounded state machine.
           # This is a per-run intake processor, not a persistent registry or execution engine.
@@ -518,7 +519,10 @@ jobs:
           # it does not prove the business role claimed in requester_role.
           source_status = "SOURCE_AUTHENTICATED_ROLE_UNVERIFIED" if source_authenticated else "SOURCE_UNVERIFIED"
           completeness = "INCOMPLETE" if title_missing or desc_missing else ("NEEDS_CLARIFICATION" if missing_fields else "COMPLETE")
-          if restricted_signal:
+          if not GOVERNANCE_ASSETS_READY:
+              intake_status = "BLOCKED — GOVERNANCE_OR_REFERENCE_ASSETS_UNAVAILABLE"
+              initial_state = "BLOCKED"
+          elif restricted_signal:
               intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
               initial_state = "BLOCKED"
           elif not source_authenticated or not requester_known:
