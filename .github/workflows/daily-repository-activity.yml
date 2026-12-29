@@ -778,38 +778,31 @@ jobs:
           else:
               lines.append(f"- UNAVAILABLE: {runs.get('_error', 'API response error') if isinstance(runs, dict) else 'Unexpected API response'}")
 
-          # Post-change verification evidence: inspect CI checks attached to recent commits
-          # and pull-request heads. This reports repository checks only; it does not claim
-          # that the deployed application or its user journeys were tested.
-          lines += ["", "## 7. Post-change verification evidence (GitHub checks)"]
+          # Verify repository workflow runs using the Actions read permission already granted.
+          # Avoid the Checks API, which is not in this workflow's least-privilege token scope.
+          lines += ["", "## 7. Post-change verification evidence (GitHub Actions runs)"]
           check_targets = []
           if isinstance(commits, list):
               check_targets.extend([(c.get("sha"), "commit") for c in commits[:10] if c.get("sha")])
           if isinstance(pulls, list):
               recent_prs = [p for p in pulls if p.get("updated_at", "") >= SINCE]
               check_targets.extend([(p.get("head", {}).get("sha"), f"PR #{p.get('number')}") for p in recent_prs[:10] if p.get("head", {}).get("sha")])
+          run_items = runs.get("workflow_runs") if isinstance(runs, dict) else None
           seen_targets = set()
           for sha, source in check_targets:
               if sha in seen_targets:
                   continue
               seen_targets.add(sha)
-              check_data = api(f"commits/{sha}/check-runs?per_page=100")
-              status_data = api(f"commits/{sha}/status")
-              check_items = check_data.get("check_runs") if isinstance(check_data, dict) else None
-              combined = status_data.get("state", "UNAVAILABLE") if isinstance(status_data, dict) else "UNAVAILABLE"
-              if isinstance(check_items, list):
-                  if check_items:
-                      for check in check_items:
-                          lines.append(f"- {source} {sha[:7]} — {check.get('name','(unnamed)')}: {check.get('status','unknown')} / {check.get('conclusion') or 'pending'}")
-                  else:
-                      lines.append(f"- {source} {sha[:7]} — no GitHub check runs returned; combined commit status: {combined}")
+              matching_runs = [item for item in run_items if item.get("head_sha") == sha] if isinstance(run_items, list) else []
+              if matching_runs:
+                  for item in matching_runs:
+                      lines.append(f"- {source} {sha[:7]} — {item.get('name','(unnamed)')}: {item.get('status','unknown')} / {item.get('conclusion') or 'pending'} — {item.get('html_url','')}")
               else:
-                  detail = check_data.get("_error", "unexpected API response") if isinstance(check_data, dict) else "unexpected API response"
-                  lines.append(f"- {source} {sha[:7]} — check runs UNAVAILABLE ({detail}); combined commit status: {combined}")
+                  lines.append(f"- {source} {sha[:7]} — no matching GitHub Actions run returned; CI status NOT_VERIFIED.")
           if not seen_targets:
-              lines.append("- No recent commit or pull-request heads available for check inspection.")
+              lines.append("- No recent commit or pull-request heads available for Actions-run inspection.")
           lines += [
-              "- Interpretation: successful GitHub checks are evidence about repository workflows only; they do not prove the live San3a application works.",
+              "- Interpretation: successful GitHub Actions runs are evidence about repository workflows only; they do not prove the live San3a application works.",
               "- Application-level functional tests, browser journeys, production telemetry and user outcomes remain NOT_VERIFIED until an authorized test/monitoring integration supplies evidence.",
               "",
               "## 8. Independent agent daily reports",
