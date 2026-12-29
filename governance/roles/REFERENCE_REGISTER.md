@@ -57,3 +57,25 @@ Reference ID; exact title; publisher; edition/version; publication/update date; 
 
 ## Maintenance and evidence boundary
 Weekly, the custodian records publisher notices, broken links and possible changes. Quarterly, each Domain Manager confirms relevance and detects superseded sources. A material change triggers an impact assessment and versioned proposal. The register proves only that a source was recorded and checked to the extent documented; it does not prove comprehension.
+
+## Weekly currency-control procedure (mandatory)
+Every active reference is checked once each week against its official publisher, standards body, regulator or product-documentation source. The custodian records a dated evidence row even when nothing new has been issued. Quarterly formal review remains in place; it does not replace the weekly scan.
+
+The weekly report uses exactly one status per source:
+- UPDATED — a new edition, amendment, erratum, notice or withdrawal was confirmed from an official source.
+- NO_NEW_UPDATE_FOUND — the relevant official page/feed was checked and no newer applicable material was identified.
+- POSSIBLE_UPDATE_REQUIRES_REVIEW — a candidate change exists but is not yet verified or its applicability is unclear.
+- UNAVAILABLE_TO_VERIFY — access, paywall, broken link or ambiguous publisher information prevents adequate verification.
+- SUPERSEDED_OR_WITHDRAWN — official publisher confirms the source was replaced or withdrawn.
+- NOT_CHECKED — no check evidence exists; this is an exception, not a no-change result.
+
+For each weekly check capture source ID, exact title, edition/version, official page/feed URL, UTC check timestamp, checker, outcome, evidence, reason when no update/unavailable, and impact/action owner. A statement that the publisher issued no new edition/notice is permitted only when supported by the official page/feed checked. Do not use search snippets or cached pages as sole proof. Paywalled full text cannot be described as fully verified when only catalogue metadata was available.
+
+Any change is assessed for affected roles, procedures, exam cases/answer keys, training, controls and San3a policy. New external guidance does not automatically change internal policy. Use UNDER_REVIEW until an authorized impact decision is made. The Friday COO report must show every active source, including NO_NEW_UPDATE_FOUND rows and all NOT_CHECKED/UNAVAILABLE exceptions.
+
+### Weekly reference scan log template
+| Week (UTC) | Reference ID | Version last confirmed | Version/change found | Official page/feed checked | Checked at (UTC) | Outcome | Reason/evidence | Impact owner/status |
+|---|---|---|---|---|---|---|---|---|
+| YYYY-WW | REF-XXX | | | | | | | |
+
+No row may be marked NO_NEW_UPDATE_FOUND without a verifiable official-page check for that week.
