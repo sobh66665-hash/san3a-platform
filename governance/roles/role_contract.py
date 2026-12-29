@@ -35,7 +35,7 @@ ROLES = {
 # but must not repeat its authoritative write/check.
 PROCEDURE_OWNER = {
 "REQUEST_REGISTRATION":"intake_controller",
-"REQUEST_AUTHORITY_AND_TRIAGE":"coo",
+"OPERATIONAL_TRIAGE":"coo",
 "WORK_PACKAGE_COORDINATION":"san3a_agent",
 "EXECUTOR_ASSIGNMENT":"task_dispatcher",
 "DOMAIN_QUALITY_REVIEW":"domain_manager",
