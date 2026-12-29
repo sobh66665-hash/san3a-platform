@@ -212,7 +212,7 @@ jobs:
               return bool(configured_login) and actor.strip().lower() == configured_login.strip().lower()
 
           APPROVED_REFERENCE_IDS = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
-          def mandatory_governance_gate(fields, assets_ready=True):
+          def mandatory_governance_gate(fields, assets_ready=False):
               governance_ok = (
                   assets_ready
                   and fields.get("governance_version", "") == "1.0.0"
@@ -555,7 +555,8 @@ jobs:
               ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
               ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
               ("governance gate rejects missing review", mandatory_governance_gate({})[0], False),
-              ("governance gate accepts versioned evidence", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], True),
+              ("governance gate rejects unavailable assets by default", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], False),
+              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
               ("reference gate rejects missing review", mandatory_governance_gate({})[1], False),
               ("reference gate rejects unknown reference ID", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"UNAPPROVED","reference_evidence":"source record"})[1], False),
               ("reference gate accepts approved cited source", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"NIST-AIRMF, OECD-AI","reference_evidence":"NIST AI RMF Govern function; OECD AI Principles"})[1], True),
