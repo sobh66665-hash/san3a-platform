@@ -1,0 +1,90 @@
+"""Deterministic Founder-by-Exception authority policy for San3a.
+
+This module classifies authority; it does not execute tasks or impersonate an AI COO.
+Unknown action types fail to COO review. Founder-reserved actions never auto-pass.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from typing import Any, Mapping
+
+LEVEL_A = {
+    "read_only_inspection", "research", "analysis", "report_generation",
+    "free_local_test", "documentation_draft", "task_decomposition",
+    "task_assignment", "safe_retry", "reversible_branch_draft",
+}
+LEVEL_B = {
+    "low_risk_internal_code_change", "create_pull_request",
+    "routine_issue_update", "reassign_internal_task",
+}
+LEVEL_C = {
+    "internal_process_change", "nonproduction_configuration",
+    "cross_agent_conflict", "incident_containment",
+}
+LEVEL_D = {
+    "strategy_change", "scope_change", "portfolio_priority_change",
+    "new_spend", "paid_api", "lovable_credit_use", "financial_transaction",
+    "production_release", "production_data_mutation", "database_schema_change",
+    "migration", "auth_change", "rls_change", "permission_expansion",
+    "secret_access_or_disclosure", "irreversible_deletion",
+    "legal_commitment", "external_contractual_commitment",
+    "sensitive_data_transfer",
+}
+
+@dataclass(frozen=True)
+class Decision:
+    level: str
+    disposition: str
+    reason: str
+    required_controls: tuple[str, ...] = ()
+
+def classify_action(action_type: str, context: Mapping[str, Any] | None = None) -> Decision:
+    action = (action_type or "").strip().lower()
+    ctx = context or {}
+    if action in LEVEL_D:
+        return Decision("D", "FOUNDER_RESERVED", "Founder approval is required for this reserved action.")
+    if action in LEVEL_C:
+        return Decision("C", "COO_DECISION", "COO decides, records rationale and continues unaffected work.",
+                        ("document_alternatives", "record_impact", "record_rollback_or_containment"))
+    if action in LEVEL_B:
+        controls = ["stay_within_approved_scope", "record_evidence"]
+        if action == "low_risk_internal_code_change":
+            controls += ["required_checks_pass", "independent_review_if_required", "reversible_branch"]
+        if action == "create_pull_request":
+            controls += ["no_production_mutation", "no_reserved_scope"]
+        return Decision("B", "DELEGATED_COО", "COO may authorize within the standing delegation.", tuple(controls))
+    if action in LEVEL_A:
+        return Decision("A", "AUTONOMOUS", "May proceed without case-by-case Founder approval.",
+                        ("read_only_or_non_mutating", "no_paid_services", "no_reserved_scope"))
+    return Decision("C", "COO_REVIEW_REQUIRED",
+                    "Unknown or ambiguous action defaults to COO review; it is not Founder escalation by default.",
+                    ("clarify_action", "assess_scope_risk_cost_and_reversibility"))
+
+def validate_decision_record(record: Mapping[str, Any]) -> tuple[bool, tuple[str, ...]]:
+    required = ("request_id", "action_type", "authority_level", "disposition",
+                "decision_maker", "timestamp_utc", "rationale", "evidence")
+    missing = tuple(key for key in required if not str(record.get(key, "")).strip())
+    return (not missing, missing)
+
+def chained_event(previous_hash: str, payload: Mapping[str, Any]) -> dict[str, str]:
+    """Create a tamper-evident link; durable append-only storage is a separate runtime concern."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    digest = sha256((previous_hash + "\\n" + canonical).encode("utf-8")).hexdigest()
+    return {"previous_hash": previous_hash, "event_hash": digest, "payload_json": canonical}
+
+def verify_chain(events: list[Mapping[str, str]]) -> bool:
+    previous = "GENESIS"
+    for event in events:
+        if event.get("previous_hash") != previous:
+            return False
+        try:
+            payload = json.loads(event["payload_json"])
+        except (KeyError, json.JSONDecodeError):
+            return False
+        expected = chained_event(previous, payload)["event_hash"]
+        if event.get("event_hash") != expected:
+            return False
+        previous = expected
+    return True
