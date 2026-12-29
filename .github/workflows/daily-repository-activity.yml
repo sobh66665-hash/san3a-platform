@@ -209,7 +209,25 @@ jobs:
                               fields[key.strip().lower()] = value.strip()
                       reason = fields.get("reason", "")
                       if decision == "APPROVED_FOR_PLANNING":
-                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority"]
+                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority", "governance_version", "governance_review", "governance_evidence", "reference_review", "reference_ids", "reference_evidence"]
+                          approved_reference_ids = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
+                          supplied_reference_ids = {value.strip() for value in fields.get("reference_ids", "").split(",") if value.strip()}
+                          governance_gate_ok = (
+                              fields.get("governance_version", "") == "1.0.0"
+                              and fields.get("governance_review", "").upper() == "PASS"
+                              and bool(fields.get("governance_evidence", "").strip())
+                          )
+                          reference_gate_ok = (
+                              fields.get("reference_review", "").upper() == "PASS"
+                              and bool(supplied_reference_ids)
+                              and supplied_reference_ids.issubset(approved_reference_ids)
+                              and bool(fields.get("reference_evidence", "").strip())
+                          )
+                          missing = [key for key in required if not fields.get(key)]
+                          if not governance_gate_ok:
+                              missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
+                          if not reference_gate_ok:
+                              missing.append("valid mandatory reference review (reference_review=PASS, approved reference_ids, reference_evidence)")
                           missing = [key for key in required if not fields.get(key)]
                           restricted_value = fields.get("restricted", "").lower()
                           if missing:
@@ -268,6 +286,10 @@ jobs:
                                       "## Restricted-action gate", fields["restricted"],
                                       "",
                                       "## Authority evidence", fields["authority"],
+                                      "",
+                                      "## Mandatory internal governance review", f"Policy version: {fields['governance_version']}", f"Result: {fields['governance_review']}", fields["governance_evidence"],
+                                      "",
+                                      "## Mandatory external reference review", f"Result: {fields['reference_review']}", f"Reference IDs: {fields['reference_ids']}", fields["reference_evidence"],
                                       "",
                                       "## Original request", ISSUE.get("body", "")
                                   ] + ([
@@ -778,7 +800,7 @@ jobs:
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
                   f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; repository ownership does not independently verify business role).",
-                  "**Next:** COO triage; this registration is not approval for planning or execution.",
+                  "**Next:** COO triage; mandatory internal governance and external reference reviews are required before planning approval.",
                   f"**Duplicate check:** {duplicate_note}",
                   "**Original request:** preserved in this issue body.",
                   "**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
