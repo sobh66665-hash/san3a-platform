@@ -32,7 +32,7 @@ jobs:
   lifecycle-and-operations:
     name: Run lifecycle controls and collect evidence
     # This workflow has issues:write and must never execute PR-controlled code.
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && !(github.event_name == 'issue_comment' && github.event.issue.pull_request)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -69,7 +69,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, datetime, json, os, re, urllib.request, urllib.error
-          from governance.ai.coo_policy import classify_action
+          from governance.ai.coo_policy import classify_action, is_intake_issue
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -259,6 +259,8 @@ jobs:
                       COO_DECISION_RESULT = "BLOCKED: SAN3A_COO_APPROVER_LOGIN is not configured; repository OWNER association is not a COO role mapping."
                   elif not coo_approver_matches(ACTOR, COO_APPROVER_LOGIN):
                       COO_DECISION_RESULT = "REJECTED: actor does not match the configured COO approver identity."
+                  elif not is_intake_issue(ISSUE):
+                      COO_DECISION_RESULT = "REJECTED: COO commands are valid only on intake Issues, not Pull Requests."
                   elif ISSUE.get("state") != "open":
                       COO_DECISION_RESULT = "REJECTED: the request issue must be open before a decision."
                   else:
