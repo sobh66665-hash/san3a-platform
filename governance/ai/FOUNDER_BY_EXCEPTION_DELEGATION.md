@@ -94,7 +94,7 @@ The record must be append-only or tamper-evident in the eventual runtime. Until 
 
 ## 8. Audit ledger implementation status
 
-A local SQLite append-only ledger prototype now exists at `governance/ai/audit_ledger.py`. It uses transactional appends, update/delete-blocking triggers, a sequential hash chain, reopen verification, and tamper-detection tests. Its tests demonstrate local-file persistence across object reopen and detection of ordinary or privileged payload alteration.
+A local SQLite append-only ledger prototype now exists at `governance/ai/audit_ledger.py`. It uses transactional appends, update/delete-blocking triggers, a sequential hash chain, reopen verification, and tamper-detection tests. Its tests demonstrate local-file persistence across object reopen and detection of ordinary or privileged payload alteration. The current local suite contains 12 tests total: 8 authority-policy tests and 4 SQLite-ledger tests; all 12 passed in the local test run against the branch source.
 
 This is **not yet the operational San3a decision ledger**: the prototype is not wired into the GitHub intake workflow or a hosted runtime; no persistent access-controlled volume, backup/restore process, external signed hash anchor, retention policy, or independent access review is configured. A privileged host/database owner can still replace the file or remove triggers. Do not place secrets, credentials, payment data, or unnecessary personal data in event payloads. Until those deployment and control requirements are independently verified, the operational ledger remains **NOT_IMPLEMENTED / NOT_DEPLOYED**.
 
