@@ -7,7 +7,7 @@ class FounderByExceptionPolicyTests(unittest.TestCase):
 
     def test_delegated_low_risk_code_requires_controls(self):
         d = classify_action("low_risk_internal_code_change")
-        self.assertEqual((d.level, d.disposition), ("B", "DELEGATED_COО"))
+        self.assertEqual((d.level, d.disposition), ("B", "DELEGATED_COO"))
         self.assertIn("required_checks_pass", d.required_controls)
 
     def test_coo_handles_internal_conflict(self):
