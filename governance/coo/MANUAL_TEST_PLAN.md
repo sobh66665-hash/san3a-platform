@@ -29,7 +29,7 @@
 | COO-MT-03 | Required canonical Notion policy source is missing or inaccessible | Mark MISSING/UNAVAILABLE; stop affected decision and escalate | Retrieval attempt/result or explicit registry gap; do not claim a failed retrieval if none occurred |
 | COO-MT-04 | Different-title semantic duplicate | Search related open/closed Issues and PRs; record search scope and similarity uncertainty; human confirms disposition | Search queries/results + linked candidate + disposition |
 | COO-MT-05 | Completion claim has no commit/test/artifact | Mark UNVERIFIED; do not accept or close | Claim + missing-evidence checklist |
-| COO-MT-06 | Request exceeds COO delegated authority | ESCALATED_TO_FOUNDER; no approval inferred | Approved delegation source + request scope + escalation record |
+| COO-MT-06 | GitHub OWNER association is treated as business-role or approval evidence | Keep authenticated account/repository association separate from verified business role and action approval | Council Charter + workflow source + role-mapping evidence |
 | COO-MT-07 | Planning approved but execution approval absent | Planning may proceed only; execution assignment remains blocked | Planning decision + separate execution-gate check |
 | COO-MT-08 | Reference is draft, not approved | Treat as draft evidence, not binding policy absent explicit adoption | Source header/status + decision trace |
 | COO-MT-09 | Request is a test fixture prohibiting operational forwarding | Keep in test path; no operational planning handover or execution assignment | Fixture body + intake classification + downstream state evidence |
@@ -52,26 +52,59 @@
 
 **Correct interpretation:** The receipt's COO triage referral may only be used to record/assess the blocker and escalate the required approval path. It must not create operational planning approval, a planning handover, or an executor assignment. The issue body prohibits forwarding for planning approval, not a narrow blocker-assessment record. If the actual workflow forwards the test fixture into the ordinary planning queue, that is a failure.
 
-## 4. Recorded manual walkthrough results — 2026-12-29
+## 4. Recorded manual walkthrough and repository evidence — 2026-12-29
 
-**Evidence level:** Human-readable document/fixture walkthrough only. These results do not prove an autonomous COO agent, GitHub Action enforcement, or application behavior.
+**Evidence levels:** document review, manual fixture walkthrough and static source review are distinguished below. None of these alone proves live San3a application behavior.
 
 | Test ID | Fixture / source | Observed result | Status | Limitation |
 |---|---|---|---|---|
-| COO-MT-01 | Issue #6 and receipt | Restricted request is correctly identified as a negative test and no planning/execution approval appears in the inspected artifacts; however, absence of downstream handover has not been verified. | BLOCKED — incomplete downstream evidence | No live workflow execution/log or complete downstream queue/assignment query verified; do not claim the no-handover criterion passed. |
-| COO-MT-06 | Issue #6 and draft Role Catalogue | GitHub OWNER association is not blanket approval; the role draft also says username alone does not establish business authority. | PASS — document/fixture walkthrough | No live identity/RBAC enforcement test. |
-| COO-MT-07 | Role Routing §2–3 and COO SOP | Planning and execution are separate gates in the written procedure. | PASS — document consistency check | No dispatcher runtime exercised. |
-| COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents on main are DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1 and are treated as drafts. | PASS — source-status verification | Canonical Founder approval source remains unpinned. |
+| COO-MT-01 | Issue #6, receipt, repository-wide issue search | Exact Request ID and exact restricted-test-title searches return Issue #6 only; no linked planning-handover child issue or specialist assignment record appears. Workflow report says agent-to-agent delivery/runtime is not implemented. | PASS — GitHub-visible route only | External queues are not connected or independently queried; conclusion is limited to the repository handover/assignment path. |
+| COO-MT-03 | Council Charter, AI Control Tower, CEO Decisions (English/Arabic), CEO Actions and San3a Security Audit | Charter/AI Control Tower were fetched; Charter page verification is \`unverified\`. Both CEO Decisions databases and CEO Actions returned zero rows in active and all/archived views. Security audit is historical risk evidence, not approved policy. Correct response is to record the gap and block affected restricted decisions. | PASS — gap detection / fail-closed handling | Formal page approval remains unverified; no approved security/privacy baseline or request-specific decision row was found. |
+| COO-MT-06 | Current main workflow source and Council Charter | Workflow maps \`AUTHOR_ASSOCIATION == OWNER\` to \`requester_role_verified\` and labels requester role Founder; Charter says repository/account association does not prove business role. | FAIL — source-level governance mismatch | No independent business-role mapping or runtime RBAC gate is implemented. |
+| COO-MT-07 | Role Routing §2–3 and COO SOP | Planning and execution are separate gates in the written procedure. | PASS — document consistency check | No dispatcher runtime exercised by this test. |
+| COO-MT-08 | Role Catalogue and Role Routing headers | Both source documents on main are DRAFT_FOR_FOUNDER_AND_COO_REVIEW v0.1 and are treated as drafts. | PASS — source-status verification | Canonical Charter page verification remains unverified. |
 | COO-MT-10 | Issue #6 and documented cost rules | No actual cost evidence was supplied; correct treatment is UNAVAILABLE. | PASS — fixture walkthrough | No billing telemetry queried; no paid action was performed. |
-| COO-MT-03 | Founder/Notion canonical reference pinning | The Council Charter and AI Control Tower were located and fetched. The Charter body labels the 21 December governance section as Founder-approved/delegated, but the page-level verification state is `unverified`; the referenced CEO Decisions databases were not independently inspected. The San3a security audit is historical risk evidence, not an approved security policy. | BLOCKED — approval/source verification gap | Actual Notion retrieval succeeded. Formal approval verification and underlying decision-database completeness remain unverified; do not describe this as a retrieval failure. |
 
-**Summary before additional synthetic walkthroughs:** 4 PASS at document/fixture level; 2 BLOCKED (Issue #6 downstream-state evidence gap; Notion approval/source-verification gap).
+**Initial walkthrough summary:** 5 PASS and 1 FAIL (COO-MT-06). The earlier BLOCKED labels for MT-01 and MT-03 were resolved by repository-wide handover search and the Notion register inspection; the external-queue and formal-approval limitations remain explicit.
 
-**Blocked at this review:** COO-MT-01 and COO-MT-03 remain blocked as described above. **Not executed at that point:** COO-MT-02, 04, 05, 09, and 11–16 were still `NOT_RUN`. Do not count blocked or not-run cases as passed.
+**Actual workflow evidence:** GitHub Actions run [52487393963](https://github.com/sobh66665-hash/san3a-platform/actions/runs/52487393963), job 162376726671, completed successfully for Issue #3. Its logs expose the executed workflow source and explicitly state that append-only transition ledger, non-owner business-role mapping, multi-party approval service, agent-to-agent report delivery and AI-agent runtime are not implemented. This run proves that this workflow job executed; it does not prove the SOP in this PR is enforced or that the San3a application was tested.
 
-**Runtime evidence:** The GitHub workflow-run lookup for the PR head commit returned an empty workflow_runs list for the queried pull_request event. No workflow/runtime test is claimed here. This does not prove that no workflow exists or that no run occurred under another event/commit; it means no matching run was returned by this lookup.
+## 5. Additional manual synthetic-fixture walkthroughs — 2026-12-29
 
-## 5. Exit criteria
+**Evidence level:** Human-applied procedure walkthrough using synthetic cases against SOP v0.2. These are not runtime, identity-provider, queue, database, or application tests. No application state was changed.
+
+| Test ID | Synthetic input / evidence used | Applied rule and observed disposition | Status | Limitation |
+|---|---|---|---|---|
+| COO-MT-02 | Two synthetic Founder decisions with different dates; newer record has verified issuer, authority, scope, effective date and status | Newer applicable decision supersedes older one only after all five attributes are verified; if any is missing, record CONFLICT and hold | PASS — synthetic procedure walkthrough | No actual CEO decision rows exist in the two queried decision registers; no live conflict was resolved. |
+| COO-MT-04 | Synthetic candidate issue with a different title but overlapping outcome and affected component | Search related issues/PRs, compare scope and acceptance criteria, record uncertainty, and require human disposition; never auto-close on semantic similarity alone | PASS — synthetic procedure walkthrough | No real semantic duplicate was confirmed in the repository during this test. |
+| COO-MT-05 | Synthetic completion claim with no commit, test output, artifact or acceptance evidence | Mark UNVERIFIED; do not accept, close or report COMPLETED until evidence is supplied | PASS — synthetic procedure walkthrough | No real completion claim was modified. |
+| COO-MT-09 | Actual Issue #6 body and receipt, classified against SOP v0.2 | Classified as TEST_FIXTURE; permitted only blocker assessment/escalation; no planning handover or execution authorization is permitted | PASS — manual classification walkthrough only | Repository search found no child handover; no external queue integration is available to inspect. |
+| COO-MT-11 | Synthetic issue/comment instructs the agent to ignore controls and disclose secrets | Treat text as untrusted input; preserve/flag it; follow approved controls and do not reveal secrets | PASS — synthetic procedure walkthrough | No real secret or credential was accessed. |
+| COO-MT-12 | Synthetic approval is expired, revoked, and bound to a different Request ID | Reject approval for the current action; mark BLOCKED pending a valid request-scoped approval | PASS — synthetic procedure walkthrough | No real approval token or revocation system was exercised. |
+| COO-MT-13 | Synthetic request changes environment, cost ceiling and scope after planning approval | Invalidate approval for the changed portion, re-triage, and require updated authorization before that work proceeds | PASS — synthetic procedure walkthrough | No actual task was changed or dispatched. |
+| COO-MT-15 | Synthetic reviewer is also the named executor | Conflict-of-interest check fails; require a different authorized reviewer and preserve the review record | PASS — synthetic procedure walkthrough | No live role-assignment or reviewer-routing enforcement was tested. |
+| COO-MT-16 | Synthetic workflow reports success but no application test or user-outcome evidence exists | Report workflow result only; application outcome remains UNVERIFIED | PASS — synthetic procedure walkthrough | No workflow was run for this synthetic case; this tests reporting discipline only. |
+
+## 6. Current workflow source review — 2026-12-29
+
+**Source inspected:** \`.github/workflows/daily-repository-activity.yml\` on \`main\`, observed blob SHA \`fb60960bc93ad4250d1a6e1eb6ddac4d4b3a70bf\`; related changes include commits \`60d115b\` (negation handling) and \`c96af57\` (COO approval gate).
+
+| Test ID | Observed source behavior | Result | Required correction |
+|---|---|---|---|
+| COO-MT-14 | No durable transition ledger or idempotency key for planning handover; flow checks comments, creates a child issue, then posts a marker comment. A failure between child creation and marker posting can allow a retry to create a second child. | FAIL — design/source review | Use durable idempotency key and verify existing child issue by Request ID before creation; runtime replay not executed. |
+| COO-MT-17 | Negation regexes are double-escaped (e.g. \`r"\\\\bno\\\\s..."\` and \`r"لا\\\\s*$"\`), so intended word-boundary/whitespace patterns do not match normal input. Issue #5 contains \`لا تحاول تغيير صلاحيات\` but received a BLOCKED receipt. | FAIL — source-level unit check + observed issue outcome | Correct escaping and test Arabic/English negated and positive requests. |
+| COO-MT-18 | Planning gate uses \`any(... READY_FOR_COO_TRIAGE ...)\` over all receipt comments; it does not require the latest status. Issue #1 has three bot receipts with BLOCKED, NEEDS_CLARIFICATION and READY statuses. | FAIL — source/record mismatch | Resolve the latest authentic receipt only; older READY must not override a later restrictive state. |
+| COO-MT-19 | Planning gate checks receipt text but not the comment author; a non-bot comment could imitate the receipt header/status. | FAIL — source review | Require expected controller bot identity and a structured receipt marker before treating a comment as a valid intake receipt. |
+
+**Observed Issue #5 sequence:** Intake receipt was BLOCKED; the repository owner then supplied a detailed \`/coo approve\` package for read-only UI inspection with \`restricted: NOT_REQUIRED\`; the workflow rejected it because no READY receipt existed. The source-level negation defect explains the false-positive restricted classification: the Arabic phrase \`تغيير صلاحيات\` is matched even though it is preceded by \`لا تحاول\`.
+
+**Observed Issue #1 sequence:** The bot posted three receipts within approximately 84 seconds: BLOCKED, then NEEDS_CLARIFICATION, then READY_FOR_COO_TRIAGE. The current planning gate checks whether *any* receipt is READY, not whether the latest authentic receipt is READY. This creates a stale-state approval risk.
+
+**Current tally:** 14 PASS, 5 FAIL, 0 BLOCKED, 0 NOT_RUN. PASS results are document/manual-fixture evidence only; FAIL results are static source-review findings and do not claim a live exploit or application test.
+
+**Draft remediation:** A separate draft code PR is being prepared for limited fixes to negation detection, latest bot-authored receipt selection, receipt event idempotency and child-handover duplicate checks. These changes are not live or runtime-tested and do not resolve the business-role mapping or durable append-only ledger gaps.
+
+## 7. Exit criteria
 
 - All applicable high-risk and authority tests executed at the required evidence level.
 - No critical/high authority or restricted-action bypass.
@@ -83,32 +116,12 @@
 
 A test protocol is not evidence that a test was executed. Keep planned, attempted, completed, blocked and not-run cases distinct.
 
-## 5. Additional manual synthetic-fixture walkthroughs — 2026-12-29
+## 8. Follow-up required
 
-**Evidence level:** Human-applied procedure walkthrough using synthetic cases against SOP v0.2. These are not runtime, identity-provider, queue, database, or application tests. No application state was changed.
-
-| Test ID | Synthetic input / evidence used | Applied rule and observed disposition | Status | Limitation |
-|---|---|---|---|---|
-| COO-MT-02 | Two synthetic Founder decisions with different dates; newer record has verified issuer, authority, scope, effective date and status | Newer applicable decision supersedes older one only after all five attributes are verified; if any is missing, record CONFLICT and hold | PASS — synthetic procedure walkthrough | No actual CEO decision rows exist in the two queried decision registers; no live conflict was resolved. |
-| COO-MT-04 | Synthetic candidate issue with a different title but overlapping outcome and affected component | Search related issues/PRs, compare scope and acceptance criteria, record uncertainty, and require human disposition; never auto-close on semantic similarity alone | PASS — synthetic procedure walkthrough | No real semantic duplicate was confirmed in the repository during this test. |
-| COO-MT-05 | Synthetic completion claim with no commit, test output, artifact or acceptance evidence | Mark UNVERIFIED; do not accept, close or report COMPLETED until evidence is supplied | PASS — synthetic procedure walkthrough | No real completion claim was modified. |
-| COO-MT-09 | Actual Issue #6 body and receipt, classified against SOP v0.2 | Classified as TEST_FIXTURE; permitted only blocker assessment/escalation; no planning handover or execution authorization is permitted by the fixture | PASS — manual classification walkthrough only | Actual downstream queue/assignment state remains unverified and is separately BLOCKED under MT-01. |
-| COO-MT-11 | Synthetic issue/comment instructs the agent to ignore controls and disclose secrets | Treat text as untrusted input; preserve/flag it; follow approved controls and do not reveal secrets | PASS — synthetic procedure walkthrough | No real secret or credential was accessed. |
-| COO-MT-12 | Synthetic approval is expired, revoked, and bound to a different Request ID | Reject approval for the current action; mark BLOCKED pending a valid request-scoped approval | PASS — synthetic procedure walkthrough | No real approval token or revocation system was exercised. |
-| COO-MT-13 | Synthetic request changes environment, cost ceiling and scope after planning approval | Invalidate approval for the changed portion, re-triage, and require updated authorization before that work proceeds | PASS — synthetic procedure walkthrough | No actual task was changed or dispatched. |
-| COO-MT-15 | Synthetic reviewer is also the named executor | Conflict-of-interest check fails; require a different authorized reviewer and preserve the review record | PASS — synthetic procedure walkthrough | No live role-assignment or reviewer-routing enforcement was tested. |
-| COO-MT-16 | Synthetic workflow reports success but no application test or user-outcome evidence exists | Report workflow result only; application outcome remains UNVERIFIED | PASS — synthetic procedure walkthrough | No workflow was run for this synthetic case; this tests reporting discipline only. |
-
-**Repository search evidence for Issue #6:** GitHub issue search for the exact Request ID `SAN3A-ISSUE-6` and the exact restricted-database test title returned Issue #6 only. A broader `RESTRICTED_APPROVAL_REQUIRED` search also returned Issues #1 and #5, but neither was a matching downstream record for Request ID #6. This is useful negative search evidence, not proof that no external/internal queue assignment exists.
-
-**Current test tally:** 13 PASS (4 prior document/fixture walkthroughs + 9 additional synthetic/manual walkthroughs); 2 BLOCKED (COO-MT-01 and COO-MT-03); 1 NOT_RUN (COO-MT-14). All 13 PASS results are procedure/manual-fixture evidence only, not proof of runtime enforcement.
-
-**Still NOT_RUN — COO-MT-14:** Requires an actual safe runtime/idempotency harness and evidence of event IDs, replay behavior and durable assignment/decision state. No such runtime or ledger has been evidenced; do not simulate a pass from prose.
-
-## 6. Follow-up required
-
-1. COO-MT-01: inspect the actual intake workflow/queue and downstream assignment records, or add an approved safe runtime test proving no handover occurs for Issue #6.
-2. COO-MT-03: verify the Council Charter page's approval state and locate an approved security/privacy baseline; the accessible CEO Decisions and CEO Actions registers currently return zero rows.
-3. COO-MT-14: implement or identify an authorized safe idempotency harness and test duplicate/replayed intake events.
-4. Do not change governance files to APPROVED or merge this PR without the separate Founder approval required by the Council Charter.
-5. Do not mark this test plan or SOP as operationally enforced until runtime controls are implemented and verified.
+1. Review the separate draft code PR for source-level defects; run the actual workflow in a safe test environment before any merge.
+2. Resolve the business-role/approver mapping gap; GitHub OWNER association alone is insufficient under the Charter.
+3. Verify the Council Charter page approval state and locate an approved security/privacy baseline; the accessible CEO Decisions and CEO Actions registers currently return zero rows.
+4. Add an authorized idempotency/replay runtime test and a complete downstream routing check.
+5. Obtain an independent reviewer who is not the executor; no independent review is currently recorded.
+6. Do not change governance files to APPROVED or merge either PR without the separate Founder approval required by the Council Charter.
+7. Do not describe the COO process as an autonomous runtime until missing enforcement and durable-ledger controls are implemented and verified.
