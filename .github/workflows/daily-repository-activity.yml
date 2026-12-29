@@ -157,9 +157,7 @@ jobs:
               "- Lovable credits: **0 authorized / 0 used by this workflow**.",
               "- Paid APIs and external paid services: **not invoked**.",
               "",
-              "## 1. Lifecycle control map",
-              "| Stage | Stage | Operating control | Current gate status |",
-              "|---|---|---|---|"
+              "## Operating report",
           ]
           # Task Intake records a submitted request in this run report only.
           # It does not approve execution, create an issue, call Lovable, or grant permissions.
@@ -190,6 +188,11 @@ jobs:
           else:
               lines += ["", "## 1. Task Intake", "- No new task submitted in this run."]
 
+          lines += [
+              "", "## 2. Lifecycle control map",
+              "| Stage | Stage | Operating control | Current gate status |",
+              "|---|---|---|---|"
+          ]
           for n, name, control in LIFECYCLE:
               lines.append(f"| {n} | {name} | {control} | NOT_VERIFIED — evidence required |")
 
