@@ -288,7 +288,7 @@ jobs:
               TASK_REQUESTED_BY = ACTOR
               # GitHub's OWNER author_association is used only as repository-owner identity evidence.
               SCOPE_IN = SCOPE_IN or "To be clarified during COO triage from the request text."
-              SCOPE_OUT = SCOPE_OUT or "No restricted action, production change, paid service or Lovable credit use without separate explicit approval."
+              SCOPE_OUT = SCOPE_OUT or "Excluded actions require separate explicit approval."
               DEPENDENCIES = DEPENDENCIES or "Not yet assessed; assigned during triage."
               EVIDENCE_REFS = EVIDENCE_REFS or ISSUE.get("html_url", "GitHub issue")
               RISK_CONTEXT = RISK_CONTEXT or "Initial risk screening pending; no execution authorized by intake."
