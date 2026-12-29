@@ -89,3 +89,13 @@ Until then, GitHub is used for evidence collection, technical monitoring, and da
 ## Governance Principle
 
 **No claim without evidence. No paid execution without explicit authorization. No production changes outside approved boundaries.**
+
+
+## Role catalogue and operating procedures
+
+The initial role catalogue and reporting routes are documented here:
+
+- [Role catalogue](governance/roles/ROLE_CATALOG.md)
+- [Role routing and baseline procedures](governance/roles/ROLE_ROUTING_AND_PROCEDURES.md)
+
+Both documents are initial drafts for joint Founder/COO review. They define responsibilities and handoffs; they do not claim that independent AI-agent runtimes, automated agent-to-agent dispatch, or business-role RBAC are active.
