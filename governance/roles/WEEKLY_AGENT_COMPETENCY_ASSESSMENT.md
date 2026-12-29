@@ -148,3 +148,51 @@ This standard does not create an exam scheduler, persistent agent runtime, ident
 
 ## 13. Approval and activation
 Pending Founder review. Before activation, COO must complete verified role-specific source packs, version the rubric and question bank, appoint authorized assessors/reviewers, pilot scoring consistency, establish protected record storage and obtain required approvals for any authority/policy changes.
+
+## 14. Founder-approved assessment format and Friday decision gate
+
+The Founder has specified that examinations must be based on **progressive practical cases**, presented through both **multiple-choice questions and essay/open-response questions**. This requirement governs the weekly exam design.
+
+### Progressive practical case levels
+Each role's weekly form must contain connected or clearly sequenced practical cases at increasing difficulty:
+- **Level 1 — Foundation:** a bounded, realistic case testing correct process, terminology, role remit and basic source application.
+- **Level 2 — Applied:** a case with multiple steps, dependencies, incomplete information and a required decision or work product.
+- **Level 3 — Advanced:** a high-complexity case with competing priorities, conflicting evidence, risk/control implications and cross-role handoffs.
+- **Level 4 — Expert challenge:** a realistic exceptional case involving ambiguity, pressure, trade-offs and a plausible misleading assumption or flawed reference interpretation. The candidate must identify what cannot be concluded and what evidence/approval is still required.
+
+Difficulty must increase through reasoning and responsibility, not trick wording. Cases must remain answerable using the verified source pack and approved San3a procedures.
+
+### Question formats
+- **Multiple choice:** scenario-based, with plausible distractors representing common professional errors. Candidate must select the best answer and, for advanced questions, briefly justify why the strongest distractor is wrong.
+- **Essay/open response:** candidate explains analysis, cites the precise applicable source and version, separates source guidance from San3a policy, states assumptions/unknowns, and produces the requested role-specific decision, plan, test, handoff or report.
+- Each exam must contain both formats. The weekly blueprint specifies their point allocation and ensures the total remains 100.
+- A practical case may generate several linked questions across both formats so the assessment tests the candidate's reasoning from diagnosis through action and handoff.
+
+### Friday presentation and Founder approval
+Every Friday, COO must present the weekly results to the Founder for review and explicit approval. The report must include:
+1. Every role's status: completed, not attempted, excused/rescheduled, or unavailable.
+2. Individual score and component breakdown, pass/conditional/fail result, and critical-failure evidence where applicable.
+3. The candidate's multiple-choice answers and essay/practical responses, or secure evidence links to the complete submissions.
+4. Assessor rationale, reference/version checks and Independent Reviewer findings.
+5. Remediation, resit dates, repeated competency gaps and proposed restrictions/escalations.
+6. Any assessment defects, scoring disputes, unavailable evidence or deviations from the weekly plan.
+
+Founder decision is recorded per assessment or as a clearly itemized batch decision:
+- `APPROVED`: result and proposed follow-up accepted.
+- `RETURNED_FOR_REVIEW`: further evidence, re-scoring or clarification required.
+- `REJECTED`: result or process not accepted; reason recorded and corrective action assigned.
+- `DEFERRED`: decision postponed with owner and due date.
+
+Until Founder approval is recorded, results are `PENDING_FOUNDER_APPROVAL`; do not present them as finally approved. A critical safety/control issue may require an immediate protective pause under existing authority rules, but the assessment result and any lasting role consequence still require the applicable human review and approval. No approval by silence or deadline expiry is implied.
+
+### Founder decision record
+- reporting_week:
+- presentation_date_utc: Friday
+- assessment_id_or_batch:
+- submitted_by_coo:
+- independent_review_evidence:
+- founder_decision: APPROVED / RETURNED_FOR_REVIEW / REJECTED / DEFERRED
+- decision_date_utc:
+- founder_comments:
+- required_actions_and_owners:
+- next_review_due_utc:
