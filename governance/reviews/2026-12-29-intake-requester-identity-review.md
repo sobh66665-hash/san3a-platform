@@ -13,19 +13,13 @@ This review inspected the existing intake workflow and role-routing documentatio
 
 The repository's role-routing procedure describes GitHub Issue intake as the approved request channel and explicitly distinguishes documented roles from active autonomous agent runtimes. The current workflow is GitHub Actions automation, not an autonomous AI-agent runtime.
 
-## 2. Finding — issue creator identity is not copied into the requester field
+## 2. Corrected finding — identity and role were coupled, not missing
 
-**Observed workflow behavior:**
+A deeper line-by-line review found that the previous version already assigned `TASK_REQUESTED_BY = ACTOR` for issue events, and assigned an owner-associated requester label. Therefore, the earlier statement that an owner-authored issue necessarily remained `Unknown` was inaccurate and is withdrawn.
 
-1. For an `issues` event, the workflow sets `ACTOR` from `ISSUE.user.login`.
-2. `TASK_REQUESTED_BY` is independently initialized from the workflow environment, with the default value `Unknown`.
-3. The later `requester_known` check requires a non-empty `TASK_REQUESTED_BY` and a requester role other than `Other`.
-4. The issue event does not populate the missing `TASK_REQUESTED_BY` value from the authenticated issue creator.
-5. Consequently, a valid owner-authored issue can be routed to `SOURCE_VERIFICATION` even though the authenticated GitHub actor is already known.
+The actual design defect was semantic coupling: `requester_known` required both a non-empty identity and `REQUESTER_ROLE != "Other"`. This conflated authenticated requester identity with a claimed business role. The event guard also limits this write-capable workflow to repository-owner issue events, but an OWNER association is not proof of a business role or delegated authority.
 
-**Evidence location:** `.github/workflows/daily-repository-activity.yml`, in the requester-role / requester-known / source-status logic. The relevant source currently sets the issue actor, defaults the requester label to `Unknown`, and then tests that label separately.
-
-**Impact:** The workflow can fail to progress an authenticated founder/owner issue to ordinary COO triage because of a missing display/identity field, not because the GitHub account itself is unknown. This is consistent with the observed gap that a normal issue intake was not yet demonstrated end-to-end.
+**Corrected impact:** The workflow did not express the required independent controls clearly. An authenticated requester should be eligible for COO triage while business role/authority remains explicitly `UNVERIFIED`; missing or mismatched requester identity should remain in source verification. COO approval and all execution/restricted-action gates remain separate.
 
 ## 3. Required semantic separation
 
@@ -49,7 +43,7 @@ On the existing PR #8 branch only:
 6. Keep issue-comment decision commands bound to the authenticated comment author and the configured COO approver identity; do not replace the original issue requester with a later commenter.
 7. Preserve the current public-repository event guard and all restricted-action gates.
 
-No code change is made by this review note. A separate reviewed patch and tests are required before changing workflow behavior.
+The workflow correction is now implemented on this branch in commit `43dd15c7726f88430cea3bbf074d8178f925c5d4`. It resolves issue requester identity from the authenticated issue author (with actor fallback), requires manual-dispatch requester identity to match the authenticated actor, and keeps business-role verification explicitly UNVERIFIED. It does not grant planning or execution authority.
 
 ## 5. Required regression tests
 
@@ -75,9 +69,11 @@ No code change is made by this review note. A separate reviewed patch and tests 
 
 ## 7. Current disposition
 
-- Static finding: **CONFIRMED**.
-- Workflow correction: **NOT IMPLEMENTED**.
-- Regression tests: **SPECIFIED, NOT EXECUTED**.
-- End-to-end `new_task` issue intake: **NOT VERIFIED**.
+- Earlier static finding (“issue creator identity was not copied”): **WITHDRAWN AS INACCURATE** after deeper review.
+- Corrected finding (identity/role semantic coupling): **CONFIRMED**.
+- Workflow correction: **IMPLEMENTED** in commit `43dd15c7726f88430cea3bbf074d8178f925c5d4`.
+- Regression self-tests: **ADDED TO THE WORKFLOW, NOT YET EXECUTED ON THIS COMMIT**.
+- GitHub Actions run for this commit: **NO PUSH RUN RETURNED** by the available run lookup.
+- End-to-end issue-event intake: **NOT VERIFIED**; no test issue was created.
 - Autonomous San3a Agent handoff: **NOT IMPLEMENTED / NOT VERIFIED**.
-- Merge authorization: **NOT GRANTED**; PR #8 remains a draft pending required review and evidence.
+- Merge authorization: **NOT GRANTED**; PR #8 remains a draft pending independent review and test evidence.
