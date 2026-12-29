@@ -266,6 +266,9 @@ jobs:
           scope_missing = not SCOPE_IN or not SCOPE_OUT
           requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
+          # No authoritative GitHub-account-to-business-role registry is configured.
+          # A claimed Founder/COO/agent role is therefore never treated as verified.
+          requester_role_verified = False
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
           restricted_signal = declared_restricted or any(term in text_to_scan for term in RESTRICTED_TERMS)
@@ -290,8 +293,8 @@ jobs:
           if restricted_signal:
               intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
               initial_state = "BLOCKED"
-          elif not source_authenticated or not requester_known:
-              intake_status = "SOURCE_UNVERIFIED — requester role/authority requires confirmation"
+          elif not source_authenticated or not requester_known or not requester_role_verified:
+              intake_status = "SOURCE_UNVERIFIED — authenticated account exists, but requester business role/authority is not verified"
               initial_state = "SOURCE_VERIFICATION"
           elif completeness == "INCOMPLETE":
               intake_status = "INCOMPLETE — essential title/description missing"
@@ -341,6 +344,7 @@ jobs:
                   f"- Parent Request ID: {PARENT_ID or 'NONE'}",
                   f"- GitHub authenticated actor: {ACTOR}",
                   f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
+                  f"- Authenticated GitHub actor: {ACTOR}; business-role mapping verified: {requester_role_verified}",
                   f"- Source channel: {SOURCE_CHANNEL}; verification: {source_status}",
                   f"- Received at: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                   "- Project: San3a (this intake workflow is scoped to San3a only).",
