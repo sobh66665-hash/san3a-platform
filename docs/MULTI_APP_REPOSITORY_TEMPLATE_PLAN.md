@@ -91,3 +91,28 @@ Do not copy San3a-specific role procedures, intake rules, issue identifiers, bra
 Status: DRAFT — implementation plan only.
 
 No existing PR is approved for merge by this document. No repository copy has been created. No default-branch or production-system change is authorized by this plan.
+
+## Execution order confirmed — 2026-12-30
+
+The implementation order is intentionally arranged so PR #9 is handled last and can be integrated against the stabilized components, rather than being repaired early and then repeatedly rebased.
+
+1. **PR #8 — intake workflow guard and receipt behavior.** Preserve the current bounded evidence (8/8 guard behavior tests on push and pull_request). Before calling this complete, expand validation beyond the event filter to cover the actual receipt/decision branches, especially replay/concurrency, latest authentic receipt, governance/reference fail-closed behavior, and configured COO approver handling. The current tests do not execute the write-capable intake workflow end to end.
+2. **PR #7 — COO triage procedure and manual test record.** Reconcile its five source-review FAIL findings against the PR #8 changes. Retest each finding against the exact candidate source and retain FAIL/NOT_RUN where the actual workflow or external authority source has not been exercised. Keep internal Notion references and San3a-only governance details out of any shared template.
+3. **PR #10 — role contract.** Preserve the current 15/15 test evidence, then add cross-role handoff and negative cases for forged/unverified authorization objects, missing reviewer identity, and status/owner transitions. The current validator is a deterministic contract checker, not an identity provider, authorization service, or agent runtime.
+4. **PR #11 — security workflow and disclosure review.** Preserve the successful full-history scan (139 commits, no findings) as secret-scan evidence only. Separately inspect repository files, PR/issue comments, workflow logs and metadata for internal-only material. Verify that scanner failures cannot be masked and that permissions remain least-privilege.
+5. **PR #15 — template structure and clean-copy readiness.** Reconcile the stabilized shared controls, remove San3a-only assumptions from shared material, and define explicit project overlays. Do not create Loqta or CFO copies until a clean template branch passes the copy-readiness checklist.
+6. **PR #9 — final integration step.** Only after steps 1–5 are stable, inspect and connect the decision-ledger work to the final request/receipt/role/evidence contracts. Verify ordering, idempotency, actor attribution, append-only behavior, recovery and persistence limits. Keep it explicitly labeled a local SQLite prototype unless durable hosted storage and operational controls are independently demonstrated.
+
+### Integration and test-start gate
+
+PR #9 may be linked to the other components only if the interfaces are compatible and the final integration does not weaken any fail-closed control. Prefer explicit versioned schemas and stable identifiers over direct assumptions about another PR's branch internals. Re-run the relevant component tests and then the full repository suite on the exact integrated candidate commit.
+
+The comprehensive test begins only after:
+- every candidate has current-head test evidence;
+- no unresolved critical/high authority, security, integrity or duplicate-processing defect remains;
+- independent review is recorded for sensitive changes;
+- all unexecuted runtime/application scenarios are explicitly listed as NOT_RUN;
+- the exact integrated commit and test environment are frozen in the test record.
+
+No PR is merged by this sequencing note, and PR #9 remains deliberately deferred.
+
