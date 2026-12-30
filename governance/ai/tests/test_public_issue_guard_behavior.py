@@ -17,17 +17,21 @@ def extract_guard():
     return " ".join(line.strip() for line in lines[guard + 1:runner] if line.strip())
 
 
-def evaluate_guard(event_name, issue_association="", comment_association="", is_pull_request=False):
+def evaluate_guard(event_name, issue_association="", comment_association="", comment_login="", configured_coo_login="", is_pull_request=False):
     expression = extract_guard()
     context = {
         "event_name": event_name,
         "issue_association": issue_association,
         "comment_association": comment_association,
+        "comment_login": comment_login,
+        "configured_coo_login": configured_coo_login,
         "is_pull_request": is_pull_request,
     }
     expression = expression.replace("github.event_name", "event_name")
     expression = expression.replace("github.event.issue.author_association", "issue_association")
     expression = expression.replace("github.event.comment.author_association", "comment_association")
+    expression = expression.replace("github.event.comment.user.login", "comment_login")
+    expression = expression.replace("vars.SAN3A_COO_APPROVER_LOGIN", "configured_coo_login")
     expression = expression.replace("github.event.issue.pull_request", "is_pull_request")
     expression = expression.replace("||", " or ").replace("&&", " and ")
     expression = re.sub(r"\bnull\b", "False", expression)
@@ -48,14 +52,33 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
     def test_non_owner_issue_is_blocked(self):
         self.assertFalse(evaluate_guard("issues", issue_association="MEMBER"))
 
-    def test_owner_comment_on_regular_issue_is_allowed(self):
-        self.assertTrue(evaluate_guard("issue_comment", comment_association="OWNER"))
+    def test_configured_coo_collaborator_comment_on_regular_issue_is_allowed(self):
+        self.assertTrue(evaluate_guard(
+            "issue_comment", comment_association="COLLABORATOR",
+            comment_login="sobhyinternalaudit-png",
+            configured_coo_login="sobhyinternalaudit-png",
+        ))
 
-    def test_non_owner_comment_is_blocked(self):
-        self.assertFalse(evaluate_guard("issue_comment", comment_association="MEMBER"))
+    def test_unconfigured_member_comment_is_blocked(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_association="MEMBER",
+            comment_login="random-user",
+            configured_coo_login="sobhyinternalaudit-png",
+        ))
 
-    def test_owner_comment_on_pull_request_is_blocked(self):
-        self.assertFalse(evaluate_guard("issue_comment", comment_association="OWNER", is_pull_request=True))
+    def test_configured_coo_comment_on_pull_request_is_blocked(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_association="COLLABORATOR",
+            comment_login="sobhyinternalaudit-png",
+            configured_coo_login="sobhyinternalaudit-png",
+            is_pull_request=True,
+        ))
+
+    def test_missing_coo_configuration_blocks_issue_comment(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_login="sobhyinternalaudit-png",
+            configured_coo_login="",
+        ))
 
     def test_unknown_event_is_blocked(self):
         self.assertFalse(evaluate_guard("push"))
