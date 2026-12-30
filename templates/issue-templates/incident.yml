@@ -1,0 +1,71 @@
+name: Incident report
+description: Capture an incident without exposing sensitive data in the issue.
+title: "[Incident] "
+labels: ["incident"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, customer records, identity documents or restricted data. Put sensitive evidence only in the approved access-controlled incident system."
+  - type: input
+    id: project
+    attributes:
+      label: Project / repository
+      placeholder: owner/repository
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Unknown
+        - Low
+        - Medium
+        - High
+        - Critical
+    validations:
+      required: true
+  - type: input
+    id: detected_at
+    attributes:
+      label: Detected at (UTC)
+      placeholder: YYYY-MM-DD HH:MM
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary and impact
+      description: State what is known, what is suspected and what remains unknown.
+    validations:
+      required: true
+  - type: dropdown
+    id: data_class
+    attributes:
+      label: Data potentially affected
+      options:
+        - None known
+        - Public
+        - Internal
+        - Confidential
+        - Restricted
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: containment
+    attributes:
+      label: Containment / recovery
+      description: List verified actions and current service/data state. Do not claim recovery without evidence.
+  - type: input
+    id: incident_owner
+    attributes:
+      label: Incident owner
+      description: Verified role or responsible person.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Safe evidence reference
+      description: Link to a redacted log, exact commit or access-controlled incident record. Do not paste sensitive data.
