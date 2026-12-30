@@ -134,6 +134,8 @@ def run_first_four_pipeline(intake, assignment, acknowledgement, qa_report, revi
         return stop("INTAKE", intake_errors)
     stages.append({"stage": "INTAKE", "status": "ACCEPTED", "errors": []})
 
+    if not isinstance(assignment, dict):
+        return stop("DISPATCH", ["ASSIGNMENT_MUST_BE_OBJECT"])
     if assignment.get("work_id") != intake.get("work_id"):
         return stop("DISPATCH", ["WORK_ID_MISMATCH_INTAKE_ASSIGNMENT"])
     dispatch_errors = validate_assignment(assignment, active_assignments)
@@ -146,6 +148,8 @@ def run_first_four_pipeline(intake, assignment, acknowledgement, qa_report, revi
         return stop("EXECUTOR_ACK", ack_errors)
     stages.append({"stage": "EXECUTOR_ACK", "status": "ACKNOWLEDGED", "errors": []})
 
+    if not isinstance(qa_report, dict):
+        return stop("QA", ["QA_REPORT_MUST_BE_OBJECT"])
     if qa_report.get("work_id") != intake.get("work_id"):
         return stop("QA", ["WORK_ID_MISMATCH_INTAKE_QA"])
     if qa_report.get("tested_commit") != assignment.get("baseline_ref"):
@@ -157,6 +161,8 @@ def run_first_four_pipeline(intake, assignment, acknowledgement, qa_report, revi
         return stop("QA", ["QA_DID_NOT_PASS"])
     stages.append({"stage": "QA", "status": "PASS", "errors": []})
 
+    if not isinstance(review, dict):
+        return stop("INDEPENDENT_REVIEW", ["REVIEW_MUST_BE_OBJECT"])
     if review.get("work_id") != intake.get("work_id"):
         return stop("INDEPENDENT_REVIEW", ["WORK_ID_MISMATCH_INTAKE_REVIEW"])
     if review.get("reviewer_id") != assignment.get("reviewer_id"):
