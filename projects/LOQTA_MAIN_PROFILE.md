@@ -25,13 +25,15 @@ Primary user groups:
 4. Supplier onboarding, verification, subscription state, offer creation/editing, stock depletion and order fulfilment.
 5. Optional dine-in reservation flow only where explicitly enabled for an eligible offer, with a fixed time, online payment and clearly disclosed non-refundable terms before confirmation. This is a target journey, not evidence that the payment flow is implemented.
 6. Notifications for relevant offers, new suppliers and category additions, with preference and opt-out controls.
-7. Ambassador attribution and commission reporting, with auditable eligibility and replacement rules.
-8. Admin/support review, dispute handling and traceable changes.
+7. Loyalty balance, accrual and redemption with a transparent, auditable points ledger and clear minimum-redemption rules.
+8. Ambassador attribution and commission reporting, with auditable eligibility and replacement rules.
+9. Admin/support review, dispute handling and traceable changes.
 
 ## Project-specific controls
 - Keep customer, supplier, ambassador and administrator permissions separate.
 - Do not expose customer personal data or supplier commercial data beyond the minimum needed for a journey.
 - Treat food safety, allergen information, supplier representations and fulfilment quality as supplier-owned obligations; provide clear disclosures and escalation paths.
+- Offer availability windows, supplier subscriptions, commission rates, loyalty accrual/redemption values and eligibility rules must live in reviewed project configuration, not shared workflow code.
 - Payment, reservation and commission states must be explicit and reconcilable; never infer a successful transaction from a UI state alone.
 - No real-money or external payment action from test workflows. Use test/sandbox integrations until the required legal, financial and provider controls are verified.
 - Keep secrets in approved secret storage; never commit credentials, customer records or live transaction exports.
