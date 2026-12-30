@@ -61,7 +61,7 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
 class IntakePaginationTests(unittest.TestCase):
     def test_github_link_header_detects_next_relation(self):
         check = HELPER_NAMESPACE["has_next_link"]
-        self.assertTrue(check('<https://api.github.com/repos/o/r/issues?page=2>; rel="next", <https://api.github.com/repos/o/r/issues?page=4>; rel="last'))
+        self.assertTrue(check('<https://api.github.com/repos/o/r/issues?page=2>; rel="next", <https://api.github.com/repos/o/r/issues?page=4>; rel="last"'))
 
     def test_github_link_header_without_next_relation_stops(self):
         check = HELPER_NAMESPACE["has_next_link"]
