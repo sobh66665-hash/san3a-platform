@@ -65,7 +65,7 @@ The connected `san3a-platform` repository contains governance workflows, role co
 
 ## Disclosure and metadata checks
 
-- A bounded static scan of **37 changed files** across PRs #7/#8/#11/#15 (4 + 6 + 5 + 22 files respectively) found no private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. The three `collection://` matches in this plan are descriptive pattern names, not actual workspace references.
+- A bounded static scan of **37 changed files** across PRs #7/#8/#11/#15 (4 + 6 + 5 + 22 files respectively) found no private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. The single `collection://` mention in this plan are descriptive pattern names, not actual workspace references.
 - All 15 current issue/PR records (#1–#15) and 33 accessible comments were scanned for email, GitHub-token, AWS-key, private-key, Notion-URL and UUID patterns; no matches were found. Accessible PR discussions for #7/#8/#9/#10/#11/#12/#13/#15 and one PR #10 review submission were also checked without private Notion/UUID matches.
 - PR #9's 10 changed files and four accessible comments were separately scanned with no matches for private Notion URLs, UUIDs, email addresses or common credential patterns.
 - Three distinct author/committer email values remain in the 76 default-branch commit records inspected. Their values are not reproduced. The owner reports enabling GitHub email privacy, but a local-Git commit showing noreply author and committer fields is still required to verify the setting.
