@@ -32,6 +32,7 @@ This branch is a documentation/template foundation only. It does not authorize m
 - **Test expectations:** minimum deterministic workflow-guard test categories.
 - **Project configuration:** a generic project-profile template plus three draft examples.
 - **Repository documentation:** a generic root README template at `templates/ROOT_README_TEMPLATE.md` and draft issue forms for work requests, blockers and incidents under `templates/issue-templates/`.
+- **Issue-form validation:** all three YAML forms parse successfully; their field IDs are unique (9 work-request fields, 7 blocker fields and 8 incident fields). They remain inactive examples until copied into a reviewed project repository.
 
 The shared documents are guidance, not runtime authorization. They do not authenticate identities, grant permissions, implement workflows or provide a durable audit service.
 
