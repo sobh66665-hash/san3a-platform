@@ -58,6 +58,31 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
         self.assertFalse(evaluate_guard("push"))
 
 
+class IntakePaginationTests(unittest.TestCase):
+    def test_collects_all_pages_in_order(self):
+        pages = {1: ([{"id": 1}], True), 2: ([{"id": 2}], True), 3: ([{"id": 3}], False)}
+        result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
+        self.assertEqual([item["id"] for item in result], [1, 2, 3])
+
+    def test_empty_final_page_is_valid(self):
+        pages = {1: ([{"id": 1}], True), 2: ([], False)}
+        result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
+        self.assertEqual(result, [{"id": 1}])
+
+    def test_unavailable_page_fails_closed(self):
+        result = HELPER_NAMESPACE["collect_paginated"](lambda page: {"_error": "timeout"})
+        self.assertEqual(result, {"_error": "invalid_page_response"})
+
+    def test_non_list_page_fails_closed(self):
+        result = HELPER_NAMESPACE["collect_paginated"](lambda page: ({"message": "bad"}, False))
+        self.assertEqual(result, {"_error": "page_payload_not_list"})
+
+    def test_page_cap_fails_closed_when_more_pages_exist(self):
+        result = HELPER_NAMESPACE["collect_paginated"](lambda page: ([page], True), max_pages=2)
+        self.assertEqual(result, {"_error": "pagination_limit_exceeded"})
+
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
@@ -83,6 +108,7 @@ PURE_HELPERS = {
     "mandatory_governance_gate",
     "resolve_requester_identity",
     "phrase_is_positive_request",
+    "collect_paginated",
 }
 HELPER_NODES = [
     node for node in WORKFLOW_TREE.body
