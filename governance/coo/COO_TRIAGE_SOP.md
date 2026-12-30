@@ -189,16 +189,24 @@ Stop the affected path and escalate when:
 
 This SOP is a proposed governance document pending Founder/COO review. Its presence in GitHub does not prove automated enforcement. The Role Catalogue and Role Routing documents currently observed on `main` are also drafts. The Council Charter contains an explicit Founder-approval/delegation statement for the 21 December governance section and explicit reserved approval boundaries; however, the Notion page currently reports verification state `unverified`. The two CEO Decisions databases and the CEO Actions database were queried in active and all/archived views and returned zero rows. Treat the charter as located/read governance evidence while keeping formal page verification open and recording the absence of a retrievable decision/action ledger. The charter explicitly requires separate approval for PR merges, main-branch changes, production code, secrets, Auth/RLS/DB/schema/migrations, permissions, spend and external actions. The San3a security audit located in Notion is historical technical-risk evidence, not an approved security policy. No autonomous COO runtime, durable append-only decision ledger, business-role RBAC gate or runtime policy enforcement was evidenced in this review. Until those controls are implemented and tested, compliance is demonstrated only through completed manual records and independent review.
 
-### 10.1 Current workflow source-review findings
+### 10.1 Current workflow source-review findings — post PR #8 merge
 
-The current \`.github/workflows/daily-repository-activity.yml\` on \`main\` has material gaps that this SOP must not conceal:
-- Restricted-action negation regexes are double-escaped, so Arabic/English negative constraints can still be interpreted as positive requests; Issue #5 demonstrates the resulting false BLOCKED receipt.
-- The planning gate accepts any historical READY receipt instead of the latest state and does not verify that the receipt comment was authored by the controller bot.
-- Receipt comments have no event-level idempotency marker; repeated events can create conflicting receipts. The handover sequence is check → create child issue → post marker, without a durable atomic idempotency ledger.
-- Repository OWNER association is treated in code as business-role verification/Founder identity, contrary to the Charter's distinction between account authentication and business authority.
-- The current workflow report itself says append-only transition ledger, multi-party approval, non-owner business-role mapping, agent-to-agent report delivery and AI agent runtime are NOT_IMPLEMENTED.
+PR #8 was merged into `main` on 2026-12-30 at merge commit `b709776e2457004ff9742c0e2661aaa96e4deb87`. Its merged head `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac` passed 39/39 tests in both the inspected push and pull-request runs. The changes provide source/helper-level remediation for four previously recorded workflow findings:
 
-A separate draft code PR is available at [PR #8](https://github.com/sobh66665-hash/san3a-platform/pull/8), proposing limited fixes to negation detection, receipt freshness/authenticity and event/child-handover duplicate guards. Those proposed changes are not live, not runtime-tested, and do not resolve the business-role mapping or durable append-only ledger gaps. Until the controls are implemented and verified, compliance is demonstrated only through completed manual records and independent review.
+- **Restricted-action negation:** corrected phrase-negation handling with Arabic/English positive and negative pure-helper tests. Live issue-event behavior remains NOT_RUN.
+- **Latest authentic receipt:** the planning gate now selects the newest bot-authored receipt, rather than accepting any historical READY receipt. Live GitHub API integration and timestamp-tie behavior remain NOT_RUN.
+- **Receipt authenticity:** receipt selection checks the expected controller-bot identity and receipt heading. End-to-end forged-comment workflow behavior remains NOT_RUN.
+- **Duplicate/replay controls:** event markers, existing handover lookup, bounded pagination and fail-closed behavior were added. This is not a transactional idempotency ledger; concurrent race safety and durable cross-run state remain NOT_VERIFIED.
+
+The following gaps remain material:
+- **Business-role and approver authority:** a configured GitHub login match is a configuration check, not an independent identity provider or full business-role/authority verification. The workflow still cannot prove the COO's business authority from GitHub association alone.
+- **Durable decision history:** no append-only transition ledger is connected to the workflow runtime. The SQLite implementation proposed separately is a local prototype, not hosted runtime storage.
+- **End-to-end enforcement:** no live issue/comment event has been exercised against the write-capable workflow after the merge; no external agent queue or application runtime is connected.
+- **Independent review:** pure-helper CI is not an independent review of the workflow or a substitute for a distinct reviewer.
+
+The original 14 PASS / 5 FAIL tally is a historical snapshot from the pre-#8 source review. Do not carry it forward as the current source status without a fresh, line-by-line review. Preserve the original findings in the manual test plan and report current residual controls separately.
+
+**Founder authorization note — 2026-12-30:** The Founder explicitly authorized the COO to merge PRs and change `main` when operationally appropriate. This standing operational authorization does not waive independent review, mandatory security/legal controls, or the need to record what was and was not runtime-tested.
 
 ## 11. Change control
 
