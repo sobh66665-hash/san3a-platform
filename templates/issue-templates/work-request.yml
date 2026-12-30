@@ -5,7 +5,7 @@ labels: ["work-request"]
 body:
   - type: markdown
     attributes:
-      value: "Do not include credentials, customer records, private workspace URLs or restricted data in this issue."
+      value: "Do not include credentials, customer records, private workspace URLs or restricted data in this issue. Submitting a request does not grant authority or approve external side effects; record the approved delegation source."
   - type: input
     id: project
     attributes:
