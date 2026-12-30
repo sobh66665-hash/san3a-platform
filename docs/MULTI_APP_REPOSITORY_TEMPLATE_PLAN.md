@@ -59,12 +59,12 @@ Do not copy San3a-specific role procedures, intake rules, issue identifiers, bra
 
 ## Current blockers inherited from the source repository
 
-- PR #8: latest-head governance behavior tests are not established as complete; asset validation is not a substitute for behavior tests.
+- PR #8: latest-head CI now runs the eight public-issue workflow guard behavior tests (8/8 passed on push and pull_request) and verifies both required governance assets. This is a bounded guard test, not end-to-end intake/receipt validation; independent review remains outstanding.
 - PR #9: the SQLite ledger is a local prototype, not a durable hosted audit service; authenticated COO role mapping is not configured.
 - PR #10: latest-head CI and disclosure review must be reconfirmed.
 - PR #11: the full-history secret scan does not replace a content and metadata disclosure review.
 - PR #7: five of nineteen documented review checks remain failed.
-- PR #13: tests-only and stacked on PR #8; preserve dependency order.
+- PR #13: closed as superseded on 2026-12-30 after its eight behavior tests were incorporated into PR #8; no code was merged from PR #13.
 - The current default-branch workflow and README contain repository-specific assumptions and must not be treated as a generic template unchanged.
 
 ## Recommended sequence
