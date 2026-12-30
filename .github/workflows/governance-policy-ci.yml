@@ -5,7 +5,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches:
-      - governance/founder-by-exception-2026-12-29
+      - fix/intake-receipt-integrity-2026-12-29
 
 permissions:
   contents: read
