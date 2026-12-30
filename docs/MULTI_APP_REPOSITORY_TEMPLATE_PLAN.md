@@ -41,7 +41,7 @@ A reusable `projects/PROJECT_PROFILE_TEMPLATE.md` has been added, along with thr
 - `projects/CFO_INSIGHTS_WEBSITE_PROFILE.md` — CFO website journey-only scope and boundaries; it does not authorize new modules, expanded restricted workflows, or backend expansion.
 - `projects/SAN3A_PROJECT_PROFILE.md` — San3a marketplace roles, technician/customer journeys, verification and service-quality boundaries.
 
-All three are drafts for project-owner confirmation, not approved repository configuration. They contain no secrets, production data or private workspace URLs. They are project overlays only; the shared governance core remains product-neutral.
+All three are drafts for project-owner confirmation, not approved repository configuration. They contain no secrets, production data or private workspace URLs. They are project overlays only; the shared governance core remains product-neutral. A final copy must contain only its own selected project profile plus the generic profile template, never all three product profiles.
 
 Each copied repository must define its own:
 
