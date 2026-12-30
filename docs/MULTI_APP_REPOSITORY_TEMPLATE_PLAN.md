@@ -182,3 +182,7 @@ All 15 current repository issue/PR records (#1–#15) and their 33 accessible co
 
 ## Source-repository boundary
 The connected `san3a-platform` repository currently contains governance workflows, role contracts, evidence records and repository-control code; it must not be assumed to be the full San3a application source. The two application commit SHAs cited in issue #14 (`7f86db9…` and `d51917f…`) were not found by exact-commit lookup in this repository or the connected repository search. Their application-source repository and environment therefore remain unverified. Keep app-source repositories separate from the shared governance repository, and do not claim the issue #14 database migration or device behavior was verified here.
+
+
+## PR #9 dependency reconciliation required
+Read-only comparison of `.github/workflows/daily-repository-activity.yml` on PR #9 versus the latest PR #8 branch found that PR #9's snapshot predates the pagination hardening: it does not contain `collect_paginated` / `has_next_link` and still uses unpaginated `api()` for the issue-comment history, issue-list duplicate lookup and receipt-history reads. When PR #9 is handled last, it must be rebased/reconciled onto the latest PR #8 result and those three reads must retain the `api_paginated` fail-closed behavior. Do not merge PR #9 as-is or allow it to revert PR #8's pagination controls. PR #9 remains unedited.
