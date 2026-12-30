@@ -36,7 +36,7 @@ This document is a design and readiness plan. It does not authorize merging exis
 
 ## Project-specific overlay (must be replaced per copy)
 
-Three draft overlays have now been added on this PR branch for early review:
+A reusable `projects/PROJECT_PROFILE_TEMPLATE.md` has been added, along with three draft overlays for early review:
 - `projects/LOQTA_MAIN_PROFILE.md` — Loqta purpose, initial market boundary, customer/supplier/ambassador/support journeys, and project-specific controls.
 - `projects/CFO_INSIGHTS_WEBSITE_PROFILE.md` — CFO website journey-only scope and boundaries; it does not authorize new modules, expanded restricted workflows, or backend expansion.
 - `projects/SAN3A_PROJECT_PROFILE.md` — San3a marketplace roles, technician/customer journeys, verification and service-quality boundaries.
