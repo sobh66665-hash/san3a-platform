@@ -136,3 +136,7 @@ No PR is merged by this sequencing note, and PR #9 remains deliberately deferred
 - Redacted the SOP reference in commit `405b303dd74d93f19aa68a13393d07497c2fc622` and the registry references in commit `3669786b4043e018a5c2249e81daca56d0e6c697` on PR #7's branch. Rechecked all four files changed by PR #7: no Notion URLs, `collection://` references or UUID-shaped private workspace identifiers remain. Public GitHub links to this repository's own issues/PRs/actions remain.
 - This check is limited to PR #7's four changed files; repository-wide comments, all workflow logs and historical Git objects still require a broader review before any clean-copy decision.
 - The owner reports enabling GitHub email privacy on 2026-12-30. No new local-Git commit has yet demonstrated noreply values for both author and committer; verification remains pending.
+
+
+## PR discussion disclosure check — 2026-12-30
+Accessible conversation comments for PRs #7, #8, #11 and #15 were inspected; no Notion URLs, `collection://` references or UUID-shaped private workspace identifiers were found. The review-submission and inline-review-thread endpoints returned no records for those four PRs at the time checked. This does not cover repository Issues outside those PRs, all workflow logs, release artifacts, forks, caches or historical Git objects.
