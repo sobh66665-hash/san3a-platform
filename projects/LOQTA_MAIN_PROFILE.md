@@ -15,7 +15,7 @@ Primary user groups:
 
 ## Initial market boundary
 - Country: Egypt.
-- Initial focus areas: East Cairo, New Cairo / Fifth Settlement, Rehab and Madinaty.
+- Exact pilot zones are maintained in the Loqta project's own approved configuration, not in this shared public template repository.
 - Do not infer authorization for geographic expansion from this profile.
 
 ## Core user journeys to validate
