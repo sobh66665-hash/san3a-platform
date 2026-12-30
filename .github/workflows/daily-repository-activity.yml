@@ -38,6 +38,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
+      - name: Checkout repository for governance policy tests
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Run Founder-by-Exception policy tests
+        run: python3 -m unittest discover -s governance/ai/tests -p 'test_*.py' -v
       - name: Execute lifecycle control checks and generate daily operating report
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,6 +71,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import base64, datetime, json, os, re, urllib.request, urllib.error
+          from governance.ai.coo_policy import classify_action, is_intake_issue, GOVERNANCE_ENGINE_VERSION
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -268,6 +273,9 @@ jobs:
                   ],
                   "governance/ai/REFERENCE_LIBRARY.md": [
                       "## Mandatory review rule", "NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"
+                  "governance/ai/FOUNDER_BY_EXCEPTION_DELEGATION.md": [
+                      "## 1. Governing principle", "## 3. Mandatory problem-solving duty", "## 4. Escalation protocol", "## 6. Reporting and accountability", "## 8. Runtime truth and rollout"
+                  ],
                   ],
               }
               errors = []
@@ -319,7 +327,7 @@ jobs:
           def mandatory_governance_gate(fields, assets_ready=False):
               governance_ok = (
                   assets_ready
-                  and fields.get("governance_version", "") == "1.0.0"
+                  and fields.get("governance_version", "") == GOVERNANCE_ENGINE_VERSION
                   and fields.get("governance_review", "").upper() == "PASS"
                   and bool(fields.get("governance_evidence", "").strip())
               )
@@ -353,6 +361,8 @@ jobs:
                       COO_DECISION_RESULT = "BLOCKED: SAN3A_COO_APPROVER_LOGIN is not configured; repository OWNER association is not a COO role mapping."
                   elif not coo_approver_matches(ACTOR, COO_APPROVER_LOGIN):
                       COO_DECISION_RESULT = "REJECTED: actor does not match the configured COO approver identity."
+                  elif not is_intake_issue(ISSUE):
+                      COO_DECISION_RESULT = "REJECTED: COO commands are valid only on intake Issues, not Pull Requests."
                   elif ISSUE.get("state") != "open":
                       COO_DECISION_RESULT = "REJECTED: the request issue must be open before a decision."
                   else:
@@ -607,6 +617,11 @@ jobs:
                       return True
               return False
           restricted_signal = declared_restricted or any(phrase_is_positive_request(text_to_scan, phrase) for phrase in restricted_action_phrases)
+          # Founder-by-Exception: classify authority separately from task readiness.
+          # Unclassified requests go to COO review, never directly to Founder by default.
+          AUTHORITY_ASSESSMENT = classify_action(
+              "founder_reserved_action" if restricted_signal else "unclassified_action"
+          )
 
           ADMIN_UI_INSPECTION_SOP = [
               ("ADM-01","استلام التكليف والتحقق من النطاق","تحقق من Request ID والنطاق والقرارات والقيود؛ الفحص لشاشة الإدارة فقط.","سجل النطاق والاستثناءات."),
@@ -756,6 +771,7 @@ jobs:
                   f"- Cost estimate: {COST_ESTIMATE}; actual cost: UNAVAILABLE unless supported by billing evidence.",
                   f"- Acceptance criteria: {TASK_ACCEPTANCE or 'MISSING'}",
                   f"- Restricted action declared/detected: {str(restricted_signal)}; authority result: {'RESTRICTED_APPROVAL_REQUIRED' if restricted_signal else 'AUTHORITY_NOT_YET_VERIFIED'}.",
+                  f"- Founder-by-Exception authority: Level {AUTHORITY_ASSESSMENT.level} / {AUTHORITY_ASSESSMENT.disposition}; {AUTHORITY_ASSESSMENT.reason}",
                   f"- Missing/clarification fields: {', '.join(missing_fields) if missing_fields else 'NONE DETECTED BY FIELD CHECK'}.",
                   f"- Intake result: **{intake_status}**; request state: **{initial_state}**.",
                   "- Decision: NOT_APPROVED_FOR_PLANNING; NOT_APPROVED_FOR_EXECUTION.",
@@ -888,38 +904,31 @@ jobs:
           else:
               lines.append(f"- UNAVAILABLE: {runs.get('_error', 'API response error') if isinstance(runs, dict) else 'Unexpected API response'}")
 
-          # Post-change verification evidence: inspect CI checks attached to recent commits
-          # and pull-request heads. This reports repository checks only; it does not claim
-          # that the deployed application or its user journeys were tested.
-          lines += ["", "## 7. Post-change verification evidence (GitHub checks)"]
+          # Verify repository workflow runs using the Actions read permission already granted.
+          # Avoid the Checks API, which is not in this workflow's least-privilege token scope.
+          lines += ["", "## 7. Post-change verification evidence (GitHub Actions runs)"]
           check_targets = []
           if isinstance(commits, list):
               check_targets.extend([(c.get("sha"), "commit") for c in commits[:10] if c.get("sha")])
           if isinstance(pulls, list):
               recent_prs = [p for p in pulls if p.get("updated_at", "") >= SINCE]
               check_targets.extend([(p.get("head", {}).get("sha"), f"PR #{p.get('number')}") for p in recent_prs[:10] if p.get("head", {}).get("sha")])
+          run_items = runs.get("workflow_runs") if isinstance(runs, dict) else None
           seen_targets = set()
           for sha, source in check_targets:
               if sha in seen_targets:
                   continue
               seen_targets.add(sha)
-              check_data = api(f"commits/{sha}/check-runs?per_page=100")
-              status_data = api(f"commits/{sha}/status")
-              check_items = check_data.get("check_runs") if isinstance(check_data, dict) else None
-              combined = status_data.get("state", "UNAVAILABLE") if isinstance(status_data, dict) else "UNAVAILABLE"
-              if isinstance(check_items, list):
-                  if check_items:
-                      for check in check_items:
-                          lines.append(f"- {source} {sha[:7]} — {check.get('name','(unnamed)')}: {check.get('status','unknown')} / {check.get('conclusion') or 'pending'}")
-                  else:
-                      lines.append(f"- {source} {sha[:7]} — no GitHub check runs returned; combined commit status: {combined}")
+              matching_runs = [item for item in run_items if item.get("head_sha") == sha] if isinstance(run_items, list) else []
+              if matching_runs:
+                  for item in matching_runs:
+                      lines.append(f"- {source} {sha[:7]} — {item.get('name','(unnamed)')}: {item.get('status','unknown')} / {item.get('conclusion') or 'pending'} — {item.get('html_url','')}")
               else:
-                  detail = check_data.get("_error", "unexpected API response") if isinstance(check_data, dict) else "unexpected API response"
-                  lines.append(f"- {source} {sha[:7]} — check runs UNAVAILABLE ({detail}); combined commit status: {combined}")
+                  lines.append(f"- {source} {sha[:7]} — no matching GitHub Actions run returned; CI status NOT_VERIFIED.")
           if not seen_targets:
-              lines.append("- No recent commit or pull-request heads available for check inspection.")
+              lines.append("- No recent commit or pull-request heads available for Actions-run inspection.")
           lines += [
-              "- Interpretation: successful GitHub checks are evidence about repository workflows only; they do not prove the live San3a application works.",
+              "- Interpretation: successful GitHub Actions runs are evidence about repository workflows only; they do not prove the live San3a application works.",
               "- Application-level functional tests, browser journeys, production telemetry and user outcomes remain NOT_VERIFIED until an authorized test/monitoring integration supplies evidence.",
               "",
               "## 8. Independent agent daily reports",
