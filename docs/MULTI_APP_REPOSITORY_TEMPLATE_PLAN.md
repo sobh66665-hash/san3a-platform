@@ -178,3 +178,7 @@ PR #10 was also checked read-only: its public description, eight accessible conv
 
 ## Current issue-body and comment scan — 2026-12-30
 All 15 current repository issue/PR records (#1–#15) and their 33 accessible comments were scanned for email-address patterns, GitHub-token patterns, AWS access-key patterns, private-key headers, private Notion URLs and UUID-shaped identifiers. No matches were found. This is a bounded scan of current issue bodies/comments, not a scan of all historical edits, deleted comments or external artifacts.
+
+
+## Source-repository boundary
+The connected `san3a-platform` repository currently contains governance workflows, role contracts, evidence records and repository-control code; it must not be assumed to be the full San3a application source. The two application commit SHAs cited in issue #14 (`7f86db9…` and `d51917f…`) were not found by exact-commit lookup in this repository or the connected repository search. Their application-source repository and environment therefore remain unverified. Keep app-source repositories separate from the shared governance repository, and do not claim the issue #14 database migration or device behavior was verified here.
