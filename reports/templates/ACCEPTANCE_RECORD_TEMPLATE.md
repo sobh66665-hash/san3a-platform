@@ -17,7 +17,7 @@
 ## Test cases
 | Case | Steps / input | Expected result | Actual result | Status | Evidence |
 |---|---|---|---|---|---|
-| [Positive] | [Steps] | [Expected] | [Observed] | PASS / FAIL / NOT_RUN | [Link] |
+| [Positive] | [Steps] | [Expected] | [Observed] | PASS / FAIL / NOT_RUN / BLOCKED / UNAVAILABLE | [Link] |
 | [Negative] | [Steps] | [Expected] | [Observed] | PASS / FAIL / NOT_RUN | [Link] |
 | [Boundary] | [Steps] | [Expected] | [Observed] | PASS / FAIL / NOT_RUN | [Link] |
 | [Recovery] | [Steps] | [Expected] | [Observed] | PASS / FAIL / NOT_RUN | [Link] |
