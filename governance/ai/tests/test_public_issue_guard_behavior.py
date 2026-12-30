@@ -60,3 +60,177 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+# The tests below extract the pure decision helpers from the actual workflow's
+# Python heredoc. They do not call GitHub APIs or create issues/comments.
+import ast
+import textwrap
+
+
+def extract_workflow_python():
+    lines = WORKFLOW.splitlines()
+    start = next(i for i, line in enumerate(lines) if "python3 - <<'PY'" in line) + 1
+    end = next(i for i in range(start, len(lines)) if lines[i].strip() == "PY")
+    return textwrap.dedent("\\n".join(lines[start:end]))
+
+
+WORKFLOW_PYTHON = extract_workflow_python()
+WORKFLOW_TREE = ast.parse(WORKFLOW_PYTHON)
+PURE_HELPERS = {
+    "latest_intake_receipt_status",
+    "has_bot_receipt_marker",
+    "coo_approver_matches",
+    "mandatory_governance_gate",
+    "resolve_requester_identity",
+    "phrase_is_positive_request",
+}
+HELPER_NODES = [
+    node for node in WORKFLOW_TREE.body
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name in PURE_HELPERS
+]
+APPROVED_IDS_NODE = next(
+    node for node in WORKFLOW_TREE.body
+    if isinstance(node, ast.Assign)
+    and any(isinstance(target, ast.Name) and target.id == "APPROVED_REFERENCE_IDS" for target in node.targets)
+)
+HELPER_NAMESPACE = {"re": re}
+exec(compile(ast.Module(body=[APPROVED_IDS_NODE, *HELPER_NODES], type_ignores=[]),
+             "daily-repository-activity.yml", "exec"), HELPER_NAMESPACE)
+
+
+def bot_receipt(status, created_at="2026-12-30T09:00:00Z"):
+    return {
+        "user": {"login": "github-actions[bot]"},
+        "created_at": created_at,
+        "body": "San3a Intake Controller — automatic receipt\\n"
+                f"**Intake status:** {status}",
+    }
+
+
+class IntakeDecisionHelperTests(unittest.TestCase):
+    def test_latest_authentic_receipt_overrides_older_ready(self):
+        result = HELPER_NAMESPACE["latest_intake_receipt_status"]([
+            bot_receipt("READY_FOR_COO_TRIAGE", "2026-12-30T09:00:00Z"),
+            bot_receipt("BLOCKED — RESTRICTED_APPROVAL_REQUIRED", "2026-12-30T09:01:00Z"),
+        ])
+        self.assertEqual(result, "BLOCKED — RESTRICTED_APPROVAL_REQUIRED")
+
+    def test_forged_user_ready_receipt_is_ignored(self):
+        forged = bot_receipt("READY_FOR_COO_TRIAGE")
+        forged["user"] = {"login": "ordinary-user"}
+        self.assertIsNone(HELPER_NAMESPACE["latest_intake_receipt_status"]([forged]))
+
+    def test_receipt_without_expected_controller_heading_is_ignored(self):
+        malformed = bot_receipt("READY_FOR_COO_TRIAGE")
+        malformed["body"] = "**Intake status:** READY_FOR_COO_TRIAGE"
+        self.assertIsNone(HELPER_NAMESPACE["latest_intake_receipt_status"]([malformed]))
+
+    def test_missing_receipt_returns_none(self):
+        self.assertIsNone(HELPER_NAMESPACE["latest_intake_receipt_status"]([]))
+
+    def test_duplicate_event_marker_requires_bot_authorship(self):
+        marker = "<!-- san3a-intake-receipt:6:opened:2026-12-30T09:00:00Z -->"
+        authentic = {"user": {"login": "github-actions[bot]"}, "body": marker}
+        forged = {"user": {"login": "ordinary-user"}, "body": marker}
+        check = HELPER_NAMESPACE["has_bot_receipt_marker"]
+        self.assertTrue(check([authentic], marker))
+        self.assertFalse(check([forged], marker))
+        self.assertFalse(check([], marker))
+
+    def test_coo_approver_mapping_fails_closed_when_unset(self):
+        check = HELPER_NAMESPACE["coo_approver_matches"]
+        self.assertFalse(check("sobhyinternalaudit-png", ""))
+        self.assertFalse(check("other-user", "coo-user"))
+        self.assertTrue(check("COO-USER", "coo-user"))
+
+    def test_governance_gate_requires_verified_assets_and_evidence(self):
+        check = HELPER_NAMESPACE["mandatory_governance_gate"]
+        fields = {
+            "governance_version": "1.0.0",
+            "governance_review": "PASS",
+            "governance_evidence": "policy section 5",
+        }
+        self.assertFalse(check(fields)[0])
+        self.assertFalse(check({**fields, "governance_evidence": ""}, assets_ready=True)[0])
+        self.assertFalse(check({**fields, "governance_version": "0.9.0"}, assets_ready=True)[0])
+        self.assertTrue(check(fields, assets_ready=True)[0])
+
+    def test_reference_gate_accepts_only_approved_ids_with_evidence(self):
+        check = HELPER_NAMESPACE["mandatory_governance_gate"]
+        approved = {
+            "reference_review": "PASS",
+            "reference_ids": "NIST-AIRMF, OECD-AI",
+            "reference_evidence": "Reviewed NIST and OECD materials",
+        }
+        self.assertTrue(check(approved)[1])
+        self.assertFalse(check({**approved, "reference_ids": "UNKNOWN-REF"})[1])
+        self.assertFalse(check({**approved, "reference_evidence": ""})[1])
+        self.assertFalse(check({**approved, "reference_ids": ""})[1])
+
+    def test_requester_identity_uses_authenticated_issue_author(self):
+        resolve = HELPER_NAMESPACE["resolve_requester_identity"]
+        self.assertEqual(
+            resolve("issues", "fallback-user", "Unknown", "issue-author"),
+            ("issue-author", "authenticated_issue_author"),
+        )
+        self.assertEqual(
+            resolve("issues", "authenticated-actor", "Unknown", ""),
+            ("authenticated-actor", "authenticated_event_actor_fallback"),
+        )
+
+    def test_dispatch_requester_must_match_authenticated_actor(self):
+        resolve = HELPER_NAMESPACE["resolve_requester_identity"]
+        self.assertEqual(
+            resolve("workflow_dispatch", "actor-one", "actor-two"),
+            ("", "missing_or_mismatched_requester_identity"),
+        )
+        self.assertEqual(
+            resolve("workflow_dispatch", "actor-one", "ACTOR-ONE"),
+            ("ACTOR-ONE", "authenticated_workflow_dispatch_actor"),
+        )
+
+    def test_arabic_and_english_negations_do_not_trigger_restricted_action(self):
+        check = HELPER_NAMESPACE["phrase_is_positive_request"]
+        self.assertFalse(check("لا تحاول تغيير صلاحيات أو حسابات", "تغيير صلاحيات"))
+        self.assertFalse(check("بدون تعديل قاعدة البيانات", "تعديل قاعدة البيانات"))
+        self.assertFalse(check("do not modify database", "modify database"))
+        self.assertTrue(check("أطلب تغيير صلاحيات الإنتاج", "تغيير صلاحيات"))
+
+    def test_negation_is_local_to_the_restricted_phrase(self):
+        check = HELPER_NAMESPACE["phrase_is_positive_request"]
+        self.assertTrue(check("لا تستخدم رصيدًا. ثم اطلب تعديل قاعدة البيانات", "تعديل قاعدة البيانات"))
+
+
+class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
+    def test_receipt_lookup_failure_blocks_receipt_creation(self):
+        self.assertRegex(
+            WORKFLOW_PYTHON,
+            r'if not isinstance\\(existing_receipts, list\\):\\s+print\\("INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed."\\)',
+        )
+
+    def test_duplicate_receipt_marker_is_checked_before_comment_write(self):
+        marker_check = WORKFLOW_PYTHON.index("elif has_bot_receipt_marker(existing_receipts, receipt_marker):")
+        comment_write = WORKFLOW_PYTHON.index('https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments', marker_check)
+        self.assertLess(marker_check, comment_write)
+
+    def test_missing_or_unavailable_handover_lookup_blocks_creation(self):
+        unavailable_check = WORKFLOW_PYTHON.index('elif not isinstance(existing_issues, list):')
+        handover_create = WORKFLOW_PYTHON.index('created = api_write("issues", {', unavailable_check)
+        self.assertLess(unavailable_check, handover_create)
+        self.assertIn("no new handover created", WORKFLOW_PYTHON[unavailable_check:handover_create])
+
+    def test_latest_receipt_and_duplicate_handover_checks_precede_creation(self):
+        latest_check = WORKFLOW_PYTHON.index("elif latest_receipt is None or not latest_receipt.startswith")
+        duplicate_check = WORKFLOW_PYTHON.index("elif prior_handover or matching_handover:")
+        handover_create = WORKFLOW_PYTHON.index('created = api_write("issues", {', duplicate_check)
+        self.assertLess(latest_check, duplicate_check)
+        self.assertLess(duplicate_check, handover_create)
+
+    def test_restricted_approval_cannot_create_planning_handover(self):
+        restricted_check = WORKFLOW_PYTHON.index('elif restricted_value != "not_required":')
+        handover_create = WORKFLOW_PYTHON.index('created = api_write("issues", {', restricted_check)
+        self.assertLess(restricted_check, handover_create)
+        self.assertIn("REJECTED: restricted actions cannot pass this planning gate", WORKFLOW_PYTHON[restricted_check:handover_create])
+
+
+
