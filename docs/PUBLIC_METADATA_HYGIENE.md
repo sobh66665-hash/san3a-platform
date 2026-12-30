@@ -16,7 +16,9 @@ Status: proposed repository-template guidance; apply before public release of an
 
 ## Public discussions and internal references
 - Do not place private workspace URLs, page identifiers, customer data, personal contact details, credentials or internal-only operating procedures in public issue/PR descriptions or comments.
-- The internal Notion URLs previously present in the PR #7 description were removed and that updated description was rechecked on 2026-12-30. This targeted remediation is not proof that all comments, historical artifacts or other repository surfaces are clear.
+- Private Notion page/database URLs and workspace identifiers found in the PR #7 description and two changed files were redacted from the current description and all four changed files on 2026-12-30. The accessible PR discussion comments for #7/#8/#11/#15 and all seven current issue comment threads were checked for Notion URLs, collection references and UUID-shaped identifiers without matches.
+- A bounded static scan of all 35 files changed across PRs #7/#8/#11/#15 found no private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. This does not cover unchanged files, every workflow log/artifact, forks, caches or full Git history.
+- Important: the earlier public commits that introduced the private references remain reachable in Git history; no history rewrite or force-push was performed. Current-file redaction is not historical removal. This targeted remediation is not proof that all comments, historical artifacts or other repository surfaces are clear.
 - Use redacted source descriptions and keep canonical private links in the access-controlled source of truth.
 - Before publishing a template copy, review repository files, commit metadata, issues, PR descriptions/comments, release notes, workflow logs and linked artifacts. Secret scanning alone is not a privacy/disclosure review.
 
