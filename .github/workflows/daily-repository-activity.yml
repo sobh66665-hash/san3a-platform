@@ -377,7 +377,7 @@ jobs:
                           governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields, GOVERNANCE_ASSETS_READY)
                           missing = [key for key in required if not fields.get(key)]
                           if not governance_gate_ok:
-                              missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
+                              missing.append(f"valid governance review (governance_version={GOVERNANCE_ENGINE_VERSION}, governance_review=PASS, governance_evidence)")
                           if not reference_gate_ok:
                               missing.append("valid mandatory reference review (reference_review=PASS, approved reference_ids, reference_evidence)")
                           restricted_value = fields.get("restricted", "").lower()
