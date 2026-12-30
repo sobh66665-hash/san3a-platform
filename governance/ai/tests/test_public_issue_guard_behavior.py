@@ -59,6 +59,15 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
 
 
 class IntakePaginationTests(unittest.TestCase):
+    def test_github_link_header_detects_next_relation(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertTrue(check('<https://api.github.com/repos/o/r/issues?page=2>; rel="next", <https://api.github.com/repos/o/r/issues?page=4>; rel="last'))
+
+    def test_github_link_header_without_next_relation_stops(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertFalse(check('<https://api.github.com/repos/o/r/issues?page=4>; rel="last"'))
+        self.assertFalse(check(""))
+
     def test_collects_all_pages_in_order(self):
         pages = {1: ([{"id": 1}], True), 2: ([{"id": 2}], True), 3: ([{"id": 3}], False)}
         result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
@@ -109,6 +118,7 @@ PURE_HELPERS = {
     "resolve_requester_identity",
     "phrase_is_positive_request",
     "collect_paginated",
+    "has_next_link",
 }
 HELPER_NODES = [
     node for node in WORKFLOW_TREE.body
