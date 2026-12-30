@@ -4,11 +4,13 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
 WORKFLOW = ROOT / ".github" / "workflows" / "daily-repository-activity.yml"
+CI_WORKFLOW = ROOT / ".github" / "workflows" / "governance-policy-ci.yml"
 
 
 class GovernanceAssetContractTests(unittest.TestCase):
     def test_workflow_markers_match_current_governance_documents(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
+        ci_workflow = CI_WORKFLOW.read_text(encoding="utf-8")
         required = {
             "governance/ai/INTAKE_GOVERNANCE_ENGINE.md": (
                 "## 1. Purpose and mandatory rule",
@@ -35,7 +37,8 @@ class GovernanceAssetContractTests(unittest.TestCase):
             with self.subTest(path=relative_path):
                 document = (ROOT / relative_path).read_text(encoding="utf-8")
                 for marker in markers:
-                    self.assertIn(marker, workflow, f"Workflow no longer checks {marker!r}")
+                    self.assertIn(marker, workflow, f"Daily workflow no longer checks {marker!r}")
+                    self.assertIn(marker, ci_workflow, f"CI workflow no longer checks {marker!r}")
                     self.assertIn(marker, document, f"{relative_path} is missing {marker!r}")
 
     def test_delegation_runtime_section_is_section_nine(self):
