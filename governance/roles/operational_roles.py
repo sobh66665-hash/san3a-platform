@@ -6,7 +6,7 @@ independent human identity provider, or application-level QA service.
 from __future__ import annotations
 
 ACTIVE_ASSIGNMENT_STATES = {"ASSIGNED", "ACKNOWLEDGED", "IN_PROGRESS", "SUBMITTED", "UNDER_REVIEW"}
-PLANNING_STATES = {"APPROVED_FOR_PLANNING", "EXECUTION_AUTHORIZED", "NOT_REQUIRED"}
+DISPATCH_AUTHORIZATION_STATES = {"EXECUTION_AUTHORIZED", "NOT_REQUIRED"}
 
 
 def validate_assignment(assignment, active_assignments=()):
@@ -17,7 +17,7 @@ def validate_assignment(assignment, active_assignments=()):
                 "acceptance_criteria", "baseline_ref", "cost_ceiling", "approval_status",
                 "authorization_ref", "evidence_requirements", "status")
     errors.extend("MISSING_ASSIGNMENT:" + k for k in required if assignment.get(k) in (None, "", [], {}))
-    if assignment.get("approval_status") not in PLANNING_STATES:
+    if assignment.get("approval_status") not in DISPATCH_AUTHORIZATION_STATES:
         errors.append("ASSIGNMENT_NOT_AUTHORIZED_FOR_DISPATCH")
     if assignment.get("executor_id") and assignment.get("reviewer_id") == assignment.get("executor_id"):
         errors.append("REVIEWER_MUST_DIFFER_FROM_EXECUTOR")
