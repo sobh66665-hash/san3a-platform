@@ -36,6 +36,12 @@ This document is a design and readiness plan. It does not authorize merging exis
 
 ## Project-specific overlay (must be replaced per copy)
 
+Two draft overlays have now been added on this PR branch for early review:
+- `projects/LOQTA_MAIN_PROFILE.md` — Loqta purpose, initial market boundary, customer/supplier/ambassador/support journeys, and project-specific controls.
+- `projects/CFO_INSIGHTS_WEBSITE_PROFILE.md` — CFO website journey-only scope and boundaries; it does not authorize new modules, portal functionality, or backend expansion.
+
+Both are drafts for project-owner confirmation, not approved repository configuration. They contain no secrets, production data or private workspace URLs. San3a remains the source repository's own overlay and must be documented separately before a clean template copy is cut.
+
 Each copied repository must define its own:
 
 - Project name, purpose, owner, repository URLs, default branch, and responsible team.
