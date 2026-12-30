@@ -29,6 +29,7 @@ State clearly whether this repository contains application source, shared govern
 - `projects/` — this repository's project-specific profile.
 - `reports/` — evidence-backed execution, acceptance and incident reports.
 - `tests/` — automated tests and workflow guards.
+- `templates/` — copy-ready README and issue-form examples; review before activation.
 - `src/` — [Application source, if this repository actually contains it.]
 
 ## Setup and development
