@@ -1,4 +1,5 @@
 name: San3a Role Contract Tests
+# Includes deterministic first-four lifecycle simulation; no production or external writes.
 
 on:
   pull_request:
