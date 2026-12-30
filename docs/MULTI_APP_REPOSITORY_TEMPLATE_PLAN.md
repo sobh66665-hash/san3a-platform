@@ -167,7 +167,7 @@ When the owner creates a separate project repository:
 6. Create a short-lived feature branch and a draft PR for the initial wiring. Verify repository settings, CODEOWNERS/branch protection where available, CI, secret scanning and the project-specific test harness before any protected-branch change.
 7. Record the exact source commit, target repo, copied paths, excluded paths, tests, and any unavailable checks. A repository being created is not evidence that the template is validated for that product.
 
-The current accessible CFO website repository is `sobh66665-hash/cfo-insight-website`; a read-only user-journey review is recorded separately in its draft PR #3. No separate Loqta Main application repository was visible in the accessible repository listing during this review; the two existing Loqta agent repositories are not substitutes for the main application repository.
+The current accessible CFO website repository is `sobh66665-hash/cfo-insight-website` and GitHub reports its visibility as public; a read-only user-journey review is recorded separately in its draft PR #3. If the owner intends the website source or internal work records to be private, create or designate a private repository before copying additional internal material. No separate Loqta Main application repository was visible in the accessible repository listing during this review; the two existing Loqta agent repositories are not substitutes for the main application repository.
 
 
 ## PR #9 bounded disclosure check — 2026-12-30
