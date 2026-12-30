@@ -3,25 +3,26 @@
 Status: proposed repository-template guidance; apply before public release of any repository copy.
 
 ## Commit author and committer email
-- Configure GitHub's email privacy setting to keep the account email private.
+- Configure GitHub's email privacy setting to keep the account email private. The repository owner reported completing this setting for the relevant committing accounts on 2026-12-30; verify each account separately where multiple accounts are used.
 - Use the account's GitHub-provided `<ID+USERNAME>@users.noreply.github.com` address for both Git author and committer identity.
 - Set `user.email` in every local or automated Git environment that creates commits.
-- Verify a test commit's author and committer fields through the GitHub commit page or API before using that environment for project work.
+- Verify a new test/work commit's author and committer fields through the GitHub commit page or API. The owner's setting change is reported but remains unverified until a new commit shows the noreply address in both fields.
 - Do not assume changing the profile setting retroactively removes email addresses from existing commits.
 
 ## Existing public history
 - Previously published commit metadata remains in Git history, forks, caches and clones.
-- This repository has three distinct author/committer email values in the 76 default-branch commit records inspected on 2026-12-30. The values are intentionally not reproduced in this document.
+- This repository has three distinct author/committer email values in the 76 default-branch commit records inspected on 2026-12-30. The values are intentionally not reproduced in this document. Enabling privacy now does not rewrite these historical records.
 - No history rewrite was performed. Rewriting published history can disrupt collaborators, signatures, references and open pull requests; it requires a separately approved migration plan and coordinated force-push.
 
 ## Public discussions and internal references
 - Do not place private workspace URLs, page identifiers, customer data, personal contact details, credentials or internal-only operating procedures in public issue/PR descriptions or comments.
+- The internal Notion URLs previously present in the PR #7 description were removed and that updated description was rechecked on 2026-12-30. This targeted remediation is not proof that all comments, historical artifacts or other repository surfaces are clear.
 - Use redacted source descriptions and keep canonical private links in the access-controlled source of truth.
 - Before publishing a template copy, review repository files, commit metadata, issues, PR descriptions/comments, release notes, workflow logs and linked artifacts. Secret scanning alone is not a privacy/disclosure review.
 
 ## Verification checklist
-- [ ] GitHub email privacy setting enabled for every committing account.
+- [x] Owner reports GitHub email privacy setting enabled for the relevant committing accounts (2026-12-30); account-by-account verification is pending.
 - [ ] Git and automation author/committer email set to the account's GitHub noreply address.
-- [ ] A test commit confirms noreply author and committer metadata.
+- [ ] A new commit confirms noreply author and committer metadata.
 - [ ] Public issue/PR descriptions and comments contain no private workspace URLs or internal identifiers.
 - [ ] Existing history exposure has been assessed; any history rewrite has explicit approval and a coordinated recovery plan.
