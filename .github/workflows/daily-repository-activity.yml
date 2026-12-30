@@ -167,8 +167,18 @@ jobs:
               return {"_error": "pagination_limit_exceeded"}
 
           def has_next_link(link_header):
-              """Recognize GitHub Link headers containing a next relation."""
-              return any(re.search(r'\brel="?next"?\b', part) for part in (link_header or "").split(","))
+              """Recognize rel=next only in Link parameters, not in the URL itself."""
+              for part in (link_header or "").split(","):
+                  _, separator, parameters = part.partition(">")
+                  if not separator:
+                      continue
+                  for attribute in parameters.split(";"):
+                      key, equals, value = attribute.strip().partition("=")
+                      if equals and key.strip().lower() == "rel":
+                          relations = value.strip().strip('"').split()
+                          if "next" in relations:
+                              return True
+              return False
 
           def api_paginated(path, max_pages=10):
               def fetch_page(page):
