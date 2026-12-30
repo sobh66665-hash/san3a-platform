@@ -146,3 +146,8 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 - These tests still do not call GitHub APIs, trigger the write-capable intake workflow, prove concurrent replay safety, or exercise an external queue, business identity provider, production application, database or paid service.
 - The original five FAIL findings are **not reclassified as PASS**. The evidence supports partial source remediation and focused helper tests only; authority/runtime gaps remain open.
 - No live issue, external queue, business identity provider, production application, database or paid service was changed or exercised during this reassessment.
+
+
+## Latest PR #8 follow-up — 2026-12-30
+
+The PR #8 candidate advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. Its Link-header helper now parses only relation attributes after the URI delimiter, and tests cover both a URL query containing `rel=next` with an actual `rel=last` relation, and a multi-token `rel="prev next"` relation. Push run #73 (`52718941407`) passed; inspected hosted logs confirm **34 tests passed / 0 failed** and both mandatory governance assets verified. The matching pull-request run #74 (`52718946275`) was pending at the time of this addendum. This is still source/helper and CI evidence only; no live API, end-to-end workflow, or concurrent replay test has run. The original manual tally remains 14 PASS / 5 FAIL / 0 BLOCKED / 0 NOT_RUN; no source-review FAIL has been promoted to PASS.
