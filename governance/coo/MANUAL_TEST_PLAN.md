@@ -128,7 +128,7 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 
 ## 9. Reassessment against PR #8 candidate — 2026-12-30
 
-**Comparison source:** PR #8 head `ba06982240ba5d982a943954a1e3b60d6c76e5f4`, workflow source, focused pure-helper tests, fail-closed structure checks, and current-head CI runs #71/#72. This is source/test evidence; the write-capable intake workflow was not executed end to end.
+**Comparison source:** PR #8 source and focused pure-helper tests, including fail-closed structure checks. The earlier snapshot at `ba06982240ba5d982a943954a1e3b60d6c76e5f4` and CI runs #71/#72 is historical and superseded by the current candidate and hosted evidence recorded below (current head `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac`; runs `52727390185` and `52727397975`). This remains source/test evidence; the write-capable intake workflow was not executed end to end.
 
 | Earlier finding | PR #8 source and test evidence now observed | Reassessment |
 |---|---|---|
