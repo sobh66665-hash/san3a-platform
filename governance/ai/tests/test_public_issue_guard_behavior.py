@@ -126,9 +126,6 @@ class IntakePaginationTests(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
-
 # The tests below extract the pure decision helpers from the actual workflow's
 # Python heredoc. They do not call GitHub APIs or create issues/comments.
 import ast
@@ -301,4 +298,5 @@ class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
         self.assertIn("REJECTED: restricted actions cannot pass this planning gate", WORKFLOW_PYTHON[restricted_check:handover_create])
 
 
-
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
