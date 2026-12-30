@@ -5,7 +5,7 @@ labels: ["incident"]
 body:
   - type: markdown
     attributes:
-      value: "Do not include credentials, customer records, identity documents or restricted data. Put sensitive evidence only in the approved access-controlled incident system."
+      value: "Do not include credentials, customer records, identity documents or restricted data. Put sensitive evidence only in the approved access-controlled incident system. This form does not authorize database changes, rollback or other remediation; follow the approved incident authority."
   - type: input
     id: project
     attributes:
