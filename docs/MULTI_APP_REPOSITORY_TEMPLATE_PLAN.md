@@ -2,9 +2,9 @@
 
 ## Objective
 
-Prepare a reusable operations-and-governance repository foundation that can be copied into separate repositories for Loqta Main, San3a, and CFO Insights Website without carrying project-specific assumptions, permissions, identifiers, or operational records into another project.
+Prepare a reusable, product-neutral governance foundation for separate Loqta Main, San3a and CFO Insights Website repositories. Keep shared operating rules separate from each product's roles, workflows, data, permissions and commercial settings.
 
-This document is a design and readiness plan. It does not authorize merging existing draft PRs, changing the default branch, creating repositories, or copying secrets and live data.
+This branch is a documentation/template foundation only. It does not authorize merging, protected-branch changes, history rewriting, repository creation or copying secrets/live data.
 
 ## Target repository layout
 
@@ -12,177 +12,99 @@ This document is a design and readiness plan. It does not authorize merging exis
 .
 ├── .github/
 │   ├── workflows/             # Generic, least-privilege workflows
-│   └── ISSUE_TEMPLATE/        # Standard evidence and blocker reports
+│   └── ISSUE_TEMPLATE/        # Standard work/evidence/blocker intake
 ├── governance/
-│   ├── core/                  # Shared authority, evidence, risk and review rules
-│   ├── roles/                 # Shared role definitions; app-specific roles are overlays
-│   └── references/            # Shared standards register and verification method
+│   ├── core/                  # Shared authority, evidence, data and review rules
+│   ├── roles/                 # Reusable role-definition template
+│   └── references/            # Reference verification method
 ├── projects/
-│   └── PROJECT_PROFILE.md     # One project identity and its approved boundaries
-├── reports/
-│   └── templates/             # Daily, weekly, incident and acceptance templates
-├── tests/
-│   └── workflows/             # Deterministic tests for workflow guards
+│   └── PROJECT_PROFILE.md     # Exactly one approved project overlay
+├── reports/templates/         # Daily, acceptance, incident and work-item reports
+├── tests/workflows/           # Deterministic workflow-guard tests
 └── README.md
 ```
 
-## Shared core (copied unchanged unless versioned)
+## Shared foundation added on this branch
 
-- Evidence-first reporting and explicit distinction between completed, attempted, proposed, and blocked work.
-- Founder-reserved decisions and delegated COO operating boundaries.
-- Risk classification, escalation, cost controls, auditability, and fail-closed approval gates.
-- Generic workflow guard tests and least-privilege permission patterns.
-- Report templates and reference-verification procedure.
+- **Governance core:** operating boundaries, evidence/task states, data classification and independent-review requirements.
+- **Reusable records:** role-definition and reference-verification templates.
+- **Reporting:** daily execution, acceptance evidence, incident and work-item templates.
+- **Test expectations:** minimum deterministic workflow-guard test categories.
+- **Project configuration:** a generic project-profile template plus three draft examples.
 
-## Project-specific overlay (must be replaced per copy)
+The shared documents are guidance, not runtime authorization. They do not authenticate identities, grant permissions, implement workflows or provide a durable audit service.
 
-A reusable `projects/PROJECT_PROFILE_TEMPLATE.md` has been added, along with three draft overlays for early review:
-- `projects/LOQTA_MAIN_PROFILE.md` — Loqta purpose, initial market boundary, customer/supplier/ambassador/support journeys, and project-specific controls.
-- `projects/CFO_INSIGHTS_WEBSITE_PROFILE.md` — CFO website journey-only scope and boundaries; it does not authorize new modules, expanded restricted workflows, or backend expansion.
-- `projects/SAN3A_PROJECT_PROFILE.md` — San3a marketplace roles, technician/customer journeys, verification and service-quality boundaries.
+## Project overlays
 
-All three are drafts for project-owner confirmation, not approved repository configuration. They contain no secrets, production data or private workspace URLs. They are project overlays only; the shared governance core remains product-neutral. A final copy must contain only its own selected project profile plus the generic profile template, never all three product profiles.
+- `projects/LOQTA_MAIN_PROFILE.md`: customer, supplier, discovery, offer, optional dine-in reservation, notification, loyalty, ambassador and support journeys.
+- `projects/SAN3A_PROJECT_PROFILE.md`: customer/provider journeys, service families, verification, subscription-gated features, service-quality boundaries and platform-intermediary limits.
+- `projects/CFO_INSIGHTS_WEBSITE_PROFILE.md`: website user-journey review scope only.
 
-Each copied repository must define its own:
+All three profiles and the generic template remain drafts pending owner confirmation. A project copy must contain only its own selected profile, renamed to `PROJECT_PROFILE.md`; never copy all three product profiles into one project repository. Keep project-specific identifiers, private URLs, secrets, data schemas, permissions and commercial settings in that project's approved configuration.
 
-- Project name, purpose, owner, repository URLs, default branch, and responsible team.
-- Approved scope, environments, systems, data classifications, and operational restrictions.
-- Role catalogue, role-to-project mapping, task routing, KPIs, and acceptance criteria.
-- Workflow triggers, schedule, notification destinations, and repository-specific permissions.
-- Project-specific risk register, integrations, cost limits, and evidence locations.
+## Current repository and PR status
 
-Do not copy San3a-specific role procedures, intake rules, issue identifiers, branch names, project IDs, credentials, database details, or operational assumptions into Loqta or CFO without explicit project review.
+| Item | Current evidence | Remaining limit / status |
+|---|---|---|
+| **PR #8 — intake pagination** | Head `36a2f15dec9d1cdd898af1630cba1508bf62d301`; push run `52723830931` and PR run `52723836812` both passed **39/39 tests**, with both mandatory governance assets verified. Link-header parsing now rejects malformed non-empty headers and covers quoted/URI separators. | Draft. Source/helper and CI evidence only; no live GitHub API, write-capable end-to-end workflow, durable duplicate registry or concurrency proof. |
+| **PR #7 — COO triage** | Manual source-review tally remains **14 PASS / 5 FAIL**; no FAIL promoted to PASS. Current PR description and all four changed files were redacted/rechecked for private Notion references. | Draft. Earlier public commits that introduced private references remain in Git history. The configured approver login is not authenticated identity or independent authority. |
+| **PR #10 — role contracts** | Merged to `main` at `436fee0b033279d528232c2c4f84fbe6b955a166`; pre-merge push/PR CI passed **49/49 tests**. | Approval came from the owner's alternate account, not an independent reviewer. Validator is deterministic simulation, not real executor dispatch, authenticated reviewer identity or durable cross-run assignment storage. |
+| **PR #11 — secret scanning** | Head `a9da5591b829d1d64b9cb5ccc9ae7f9f16ec61b2`; push run `52722268822` and PR run `52722277858` passed. The scanner-outcome guard passed **4/4 tests**; full-history Gitleaks scan covered **261 commits with no leaks found**. Checkout credentials are not persisted; workflow token permissions are read-only. | Draft. No actual secret was injected to test Gitleaks' own finding path. Gitleaks is not full privacy/disclosure clearance. |
+| **PR #15 — this template foundation** | 22 changed files: shared governance guidance, report templates, project-profile template, three draft project overlays, handoff checklist and metadata hygiene. | Draft. Documentation scaffolding only; no generic workflow automation, authenticated identity enforcement or clean repository copy yet. |
+| **PR #9 — decision ledger** | Head `876caa414c3a033880c38bf85d5a6ce3b05f8911`; push run ID `52548091112` passed **16/16 tests**. Ten changed files and four accessible PR comments passed a bounded static disclosure scan. | Must remain last. No PR-triggered run or independent review; `mergeable=false`. SQLite is a local prototype, not durable hosted audit storage. See dependency warning below. |
+| **CFO website** | Existing `sobh66665-hash/cfo-insight-website` is public. Source-only journey review is in Draft PR #3, pinned to baseline `2b7a66f4cc213341000f97108d39fcf1bbae148d`. | No app code changed; no browser/device/runtime test was performed. Use a separate owner-designated private repository if internal-only material is required. |
+| **Loqta Main app source** | No separate Loqta Main application repository is visible in the connected repository listing; the two existing Loqta repositories are agent repositories. | Project profile is prepared as a draft only; no app repository copy exists. |
 
-## Mandatory safeguards before creating copies
+### PR #9 dependency warning
 
-1. Review the full contents of every candidate PR, not only its summary.
-2. Complete current-head CI and deterministic behavior tests for each merge candidate.
-3. Obtain an independent review for security-sensitive workflow and authority changes. The repository owner's second account is not an independent reviewer.
-4. Separate generic reusable controls from San3a-specific implementation and governance.
-5. Verify every workflow's event filters, token permissions, fork behavior, and fail-closed behavior.
-6. Scan repository files, workflow logs, issues, PR comments, and metadata for secrets and internal-only information. A clean secret scan alone is not a disclosure review.
-7. Make a clean template branch and run a copy-readiness checklist against it before creating project repositories.
-8. After each copy, verify repository identity, permissions, secrets configuration, schedules, and workflow behavior independently. Never assume settings or secrets transfer safely.
+Read-only comparison of `.github/workflows/daily-repository-activity.yml` shows PR #9's snapshot predates PR #8 pagination hardening: it lacks `collect_paginated` / `has_next_link` and uses unpaginated `api()` for issue-comment history, issue duplicate lookup and receipt-history reads. When PR #9 is handled last, rebase/reconcile those reads onto the latest PR #8 fail-closed implementation while preserving PR #9's Founder-by-Exception logic and governance version 1.1.0. Do not merge PR #9 as-is or allow it to revert PR #8 controls.
 
-## Current blockers inherited from the source repository
+### San3a source-repository boundary
 
-- PR #8: latest verified head `36a2f15dec9d1cdd898af1630cba1508bf62d301` passed push run ID `52723830931` with **39/39 tests** and both mandatory governance assets verified. The matching PR run ID `52723836812` also succeeded; inspected logs confirm **39/39 tests** and both mandatory governance assets verified on the same candidate head. Coverage includes strict Link-header parsing, fail-closed malformed-header handling, quoted/URI separator cases and bounded pagination. This remains source/helper and CI evidence, not a live GitHub API integration or end-to-end workflow test; concurrency race control, semantic duplicate detection, and independent review remain outstanding.
-- PR #9: the SQLite ledger remains a local prototype, not a durable hosted audit service; authenticated COO role mapping is not configured. Read-only check of latest head `876caa414c3a033880c38bf85d5a6ce3b05f8911` found push run ID `52548091112` successful with **16/16 tests passed**; no pull-request run is present, the PR remains `mergeable=false`, and no independent review is recorded. PR #9 was not edited and remains last in the implementation sequence.
-- PR #10: merged into `main` at merge commit `436fee0b033279d528232c2c4f84fbe6b955a166` by `sobhymado50-tech` on 2026-12-30 08:52:28 UTC. Before merge, push run #61 and pull-request run #62 both passed; inspected logs confirm **49/49 tests passed**. The approving account is the repository owner's alternate account, so the approval is not independent review and does not satisfy the independent-review gate. Runtime limits remain: deterministic validator/simulation only, with no durable cross-run assignment registry, real executor dispatch, authenticated independent reviewer identity, or application QA.
-- PR #11: latest head `a9da5591b829d1d64b9cb5ccc9ae7f9f16ec61b2` has successful push run #9 (`52722268822`) and PR run #10 (`52722277858`). Both inspected logs show the 4-test enforcement suite passed, the triggering-change scan succeeded, the full-history scan covered **261 commits with no leaks**, and the explicit enforcement step passed. Checkout credentials are not persisted and workflow token permissions remain read-only. Static scan of its five changed files found no private Notion URLs, workspace UUIDs, email addresses or common credential patterns. All 15 current repository issue/PR records and 33 accessible comments were scanned for email, GitHub-token, AWS-key, private-key, Notion-URL and UUID patterns with no matches; public commit metadata still contains three distinct author/committer email values in the 76 default-branch commits inspected. Private Notion URLs and workspace identifiers found in PR #7's description and changed files were redacted from the description and all four changed files on 2026-12-30; a targeted recheck found no Notion URLs, collection references or UUID-shaped workspace identifiers in those four files. This does not establish that every public comment, workflow log or historical artifact is clear. The owner reports enabling GitHub email privacy for future commits; the GitHub connector's API-created commits return null email fields and therefore do not verify the local Git author/committer configuration. A new local-Git commit showing the noreply address for both author and committer is still required. Gitleaks success is not disclosure clearance.
-- PR #7: manual test plan reassessed against PR #8's latest 39/39 success on both push and pull-request runs; the original tally remains 14 PASS / 5 FAIL and no FAIL was promoted to PASS. Private Notion URLs and workspace identifiers found in the PR description and two changed files were redacted from the current description and all four changed files; accessible conversation comments for PRs #7/#8/#9/#10/#11/#12/#13/#15 and all 33 comments across the 15 current issue/PR records were checked for Notion URLs/collection refs/UUIDs without matches. A bounded static scan of all 37 changed files across PRs #7/#8/#11/#15 found no Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS key patterns. Important limitation: earlier public commits that introduced the private references remain reachable in Git history, and historical author/committer email values remain; no history rewrite or force-push was performed. Broader historical/log/artifact review and any coordinated history cleanup remain separate work.
-- PR #13: closed as superseded on 2026-12-30 after its eight behavior tests were incorporated into PR #8; no code was merged from PR #13.
-- The current default-branch workflow and README contain repository-specific assumptions and must not be treated as a generic template unchanged. No clean copy has been cut; the three project profiles and reusable profile template remain drafts on this PR branch.
+The connected `san3a-platform` repository contains governance workflows, role contracts, evidence records and repository-control code; it is not verified as the full San3a application source. The two app commit SHAs cited in issue #14 (`7f86db9…` and `d51917f…`) were not found by exact-commit lookup in this repository or connected repository search. Their application-source repository/environment and the reported database migration/device behavior remain unverified.
 
-## Recommended sequence
+## Disclosure and metadata checks
 
-1. Stabilize and independently review the generic workflow guard and evidence/reporting core.
-2. Decide which governance changes are genuinely shared and which remain San3a-only.
-3. Create a clean template branch from an approved baseline; do not use a partially reviewed feature branch as the copy source.
-4. Add a project profile for San3a and validate the template against it first.
-5. Produce separate Loqta and CFO overlays, then create their repositories from the approved template.
-6. Run the same acceptance checklist independently in all three repositories.
+- A bounded static scan of **37 changed files** across PRs #7/#8/#11/#15 (4 + 6 + 5 + 22 files respectively) found no private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. The three `collection://` matches in this plan are descriptive pattern names, not actual workspace references.
+- All 15 current issue/PR records (#1–#15) and 33 accessible comments were scanned for email, GitHub-token, AWS-key, private-key, Notion-URL and UUID patterns; no matches were found. Accessible PR discussions for #7/#8/#9/#10/#11/#12/#13/#15 and one PR #10 review submission were also checked without private Notion/UUID matches.
+- PR #9's 10 changed files and four accessible comments were separately scanned with no matches for private Notion URLs, UUIDs, email addresses or common credential patterns.
+- Three distinct author/committer email values remain in the 76 default-branch commit records inspected. Their values are not reproduced. The owner reports enabling GitHub email privacy, but a local-Git commit showing noreply author and committer fields is still required to verify the setting.
+- Earlier public commits that introduced private Notion references remain reachable in Git history. Current-file redaction does not remove historical commits. No history rewrite or force-push was performed; that requires separate coordinated approval and collaborator/fork impact assessment.
+- These checks do not cover every unchanged file, historical edit, deleted comment, workflow artifact/log, fork, cache or external system. Gitleaks and bounded pattern scans are complementary, not complete privacy clearance.
 
-## Acceptance criteria for a reusable template
+## Repository handoff checklist
 
-- No San3a-only names, issue IDs, workflow assumptions, or business rules in shared files.
-- No secrets, production data, customer data, or private identifiers.
-- Every workflow has minimal permissions and tested event guards.
-- All required tests pass on the exact candidate commit.
-- Every shared governance rule has a clear owner and evidence requirement.
-- Project-specific configuration is explicit and documented; no implicit defaults can grant authority.
-- A clean copy can be configured without changing shared-core files except through a documented version update.
+When a separate project repository is created:
+
+1. Confirm the exact `owner/repository` name and visibility. Prefer private visibility for source/configuration containing internal product or customer context unless the owner explicitly chooses otherwise.
+2. Ensure the connected GitHub integration has only the access needed for that repository; do not assume it is accessible until it appears in the repository listing.
+3. Initialize with a minimal README/default branch. Do not copy `.env`, secrets, service-role credentials, production data, user records or historical Git objects.
+4. Copy only the approved shared-core template after its source review gates pass; add only the selected project profile.
+5. Keep project-specific roles, routes, schemas, integrations, commercial settings and permissions in that repository's overlay.
+6. Use a short-lived feature branch and Draft PR for initial wiring. Verify repository settings, branch protection/CODEOWNERS where available, CI, secret scanning and project-specific tests before protected-branch changes.
+7. Record the exact source commit, target repository, copied/excluded paths, tests and unavailable checks.
+
+## Required sequence
+
+1. Complete PR #8 and obtain its independent review.
+2. Reconcile PR #7 against the latest #8 candidate; keep unresolved FAIL/NOT_RUN findings visible.
+3. Record PR #10's runtime limitations; it is already merged.
+4. Complete PR #11 review and separately decide whether historical metadata cleanup is required.
+5. Review/stabilize this documentation foundation; then create a clean template branch and validate it.
+6. Prepare separate Loqta and CFO copies only after the clean template is approved and the exact repositories are accessible.
+7. Handle PR #9 **last**, reconciling its workflow against PR #8 as described above.
+
+## Acceptance criteria
+
+- No San3a-only assumptions in shared files.
+- Exactly one approved project profile per project repository.
+- No secrets, production/customer data or private identifiers in public artifacts.
+- Every workflow has least-privilege permissions and tested event/failure guards.
+- Required tests pass on the exact candidate commit; unexecuted runtime scenarios remain explicitly NOT_RUN.
+- Every authority rule has a verified source, scope, owner and evidence requirement.
+- Independent review is by a distinct authenticated human identity; a second account owned by the same person is not independent.
+- A clean copy can be configured without editing shared-core files except through a documented version update.
 
 ## Decision record
 
-Status: DRAFT — implementation plan, product-neutral governance documentation scaffolding, reusable report templates, reusable project-profile template, and three draft project overlays. Generic workflow automation, role-to-identity enforcement, and a clean repository copy have not yet been implemented or validated.
-
-No existing PR is approved for merge by this document. No repository copy has been created. No default-branch or production-system change is authorized by this plan.
-
-## Execution order confirmed — 2026-12-30 (updated evidence)
-
-The implementation order is intentionally arranged so PR #9 is handled last and can be integrated against the stabilized components, rather than being repaired early and then repeatedly rebased.
-
-1. **PR #8 — intake workflow guard and receipt behavior.** Preserve the current verified evidence (39/39 tests on both push and pull-request triggers, including malformed Link-header and quoted/URI separator cases). Before calling this complete, expand validation beyond source/helper tests to cover actual receipt/decision branches, especially replay/concurrency, live API behavior, governance/reference fail-closed behavior, and configured COO approver handling. The current tests do not execute the write-capable intake workflow end to end.
-2. **PR #7 — COO triage procedure and manual test record.** Reconcile its five source-review FAIL findings against the PR #8 changes. Retest each finding against the exact candidate source and retain FAIL/NOT_RUN where the actual workflow or external authority source has not been exercised. Keep internal Notion references and San3a-only governance details out of any shared template.
-3. **PR #10 — role contract.** Merged at `436fee0b033279d528232c2c4f84fbe6b955a166` after 49/49 tests on its pre-merge head. The approval came from the owner's alternate account and is not independent review. The validator remains deterministic contract validation, not an identity provider, authorization service, or agent runtime; follow-up gaps must be handled in a new PR if required.
-4. **PR #11 — security workflow and disclosure review.** Preserve the successful full-history scan (261 commits, no findings) as secret-scan evidence only. Separately inspect repository files, PR/issue comments, workflow logs and metadata for internal-only material. Confirm scanner failure semantics and that permissions remain least-privilege. The workflow now runs four deterministic tests of the enforcement script's success, failure and missing-outcome paths, continues to the full-history scan, and fails closed after scanning. No actual secret was injected to test Gitleaks' own finding path.
-5. **PR #15 — template structure and clean-copy readiness.** Reconcile the stabilized shared controls, remove San3a-only assumptions from shared material, and define explicit project overlays. Do not create Loqta or CFO copies until a clean template branch passes the copy-readiness checklist.
-6. **PR #9 — final integration step.** Only after steps 1–5 are stable, inspect and connect the decision-ledger work to the final request/receipt/role/evidence contracts. Verify ordering, idempotency, actor attribution, append-only behavior, recovery and persistence limits. Keep it explicitly labeled a local SQLite prototype unless durable hosted storage and operational controls are independently demonstrated.
-
-### Integration and test-start gate
-
-PR #9 may be linked to the other components only if the interfaces are compatible and the final integration does not weaken any fail-closed control. Prefer explicit versioned schemas and stable identifiers over direct assumptions about another PR's branch internals. Re-run the relevant component tests and then the full repository suite on the exact integrated candidate commit.
-
-The comprehensive test begins only after:
-- every candidate has current-head test evidence;
-- no unresolved critical/high authority, security, integrity or duplicate-processing defect remains;
-- independent review is recorded for sensitive changes;
-- all unexecuted runtime/application scenarios are explicitly listed as NOT_RUN;
-- the exact integrated commit and test environment are frozen in the test record.
-
-No PR is merged by this sequencing note, and PR #9 remains deliberately deferred.
-
-
-
-## Public metadata remediation — 2026-12-30
-- Initial remediation removed internal Notion page URLs from PR #7's public description. A later, deeper review also found and redacted private references in two changed files; see the current remediation summary above. Earlier introducing commits remain in Git history.
-- Added `docs/PUBLIC_METADATA_HYGIENE.md` in commit `06a3860bbbd0cc4ecd2fdd6e1b80c8c649d41196`, covering GitHub noreply email configuration, local/automation Git identity, public discussion hygiene and existing-history limitations.
-- Three distinct author/committer email values remain in the existing public default-branch commit history. Future commits can use noreply metadata; retroactive removal would require a separately approved coordinated history rewrite. No rewrite was performed.
-
-
-## Additional targeted disclosure remediation — 2026-12-30
-- A deeper PR #7 file review found private Notion page/database URLs and workspace identifiers in `governance/coo/REFERENCE_REGISTRY.md` and one page identifier in `governance/coo/COO_TRIAGE_SOP.md`, beyond the already-redacted PR description.
-- Redacted the SOP reference in commit `405b303dd74d93f19aa68a13393d07497c2fc622` and the registry references in commit `3669786b4043e018a5c2249e81daca56d0e6c697` on PR #7's branch. Rechecked all four files changed by PR #7: no Notion URLs, `collection://` references or UUID-shaped private workspace identifiers remain. Public GitHub links to this repository's own issues/PRs/actions remain.
-- The current bounded review covers PR #7's four changed files, the accessible PR discussions noted above, all 15 current issue/PR records and 33 comments, and 37 files changed across PRs #7/#8/#11/#15. Unchanged files, full history, all workflow logs/artifacts, forks and caches remain outside that review.
-- The owner reports enabling GitHub email privacy on 2026-12-30. No new local-Git commit has yet demonstrated noreply values for both author and committer; verification remains pending.
-
-
-## PR discussion disclosure check — 2026-12-30
-Accessible conversation comments for PRs #7, #8, #11 and #15 were inspected; no Notion URLs, `collection://` references or UUID-shaped private workspace identifiers were found. The review-submission and inline-review-thread endpoints returned no records for those four PRs at the time checked. This does not cover repository Issues outside those PRs, all workflow logs, release artifacts, forks, caches or historical Git objects.
-
-
-## PR #8 latest-head addendum — 2026-12-30
-PR #8 advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. The Link-header helper now inspects only relation attributes after the URI delimiter, preventing a URL query containing `rel=next` from being mistaken for a next-page relation. Added tests for that false-positive case and a multi-token `rel="prev next"` attribute. Push run #73 (`52718941407`) succeeded with **34/34 tests** and both governance assets verified in inspected logs. Matching PR run #74 (`52718946275`) subsequently completed successfully, with 34/34 tests and both governance assets verified. This remains source/helper CI evidence, not live API, end-to-end or concurrency proof. PR #7's manual tally remains 14 PASS / 5 FAIL; no FAIL was promoted to PASS.
-
-
-## Historical-reference exposure limitation — 2026-12-30
-The PR #7 redactions update current branch files and PR descriptions only. Earlier public commits that introduced the private workspace references remain reachable in Git history; no history rewrite or force-push was performed. The existing author/committer email values also remain in historical commit metadata. Any history cleanup requires a separately approved, coordinated migration with collaborator/fork impact assessment. Until then, current-file redaction must not be described as complete historical removal.
-
-CI status correction: PR #8 pull-request run #74 (`52718946275`) subsequently completed successfully. Inspected hosted logs confirm 34/34 tests and both mandatory governance assets verified on the same candidate head as push run #73. This is two-trigger-context helper/CI evidence only; live API, end-to-end workflow and concurrency behavior remain unverified.
-
-
-## Changed-file secret/disclosure pattern scan — 2026-12-30
-A bounded static scan of all 37 files changed across PRs #7, #8, #11 and #15 found zero matches for private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. The three `collection://` matches in this plan are literal descriptions of the pattern being checked, not actual workspace references. This does not scan unchanged repository files, full historical Git objects, every workflow log/artifact, forks or caches; Gitleaks and this static pattern scan are complementary, not a full privacy clearance.
-
-
-## New-repository handoff checklist
-
-When the owner creates a separate project repository:
-1. Confirm the exact `owner/repository` name and repository visibility; use private visibility for source/configuration containing internal product or customer context unless the owner explicitly chooses otherwise.
-2. Grant the connected GitHub integration only the access needed for that repository. Do not assume a newly created repository is accessible until it appears in the repository listing.
-3. Initialize the repository with a minimal README and default branch only. Do not copy `.env`, secrets, service-role credentials, production data, user records, or historical Git objects from San3a.
-4. Copy only the approved shared-core template after its source PR has passed the required review gates; then add the relevant project overlay from `projects/PROJECT_PROFILE_TEMPLATE.md`.
-5. Keep project-specific roles, route names, data schemas, integrations, commercial settings and permission mappings in that repository's overlay/configuration. Do not carry San3a IDs or assumptions across.
-6. Create a short-lived feature branch and a draft PR for the initial wiring. Verify repository settings, CODEOWNERS/branch protection where available, CI, secret scanning and the project-specific test harness before any protected-branch change.
-7. Record the exact source commit, target repo, copied paths, excluded paths, tests, and any unavailable checks. A repository being created is not evidence that the template is validated for that product.
-
-The current accessible CFO website repository is `sobh66665-hash/cfo-insight-website` and GitHub reports its visibility as public; a read-only user-journey review is recorded separately in its draft PR #3. If the owner intends the website source or internal work records to be private, create or designate a private repository before copying additional internal material. No separate Loqta Main application repository was visible in the accessible repository listing during this review; the two existing Loqta agent repositories are not substitutes for the main application repository.
-
-
-## PR #9 bounded disclosure check — 2026-12-30
-PR #9 remains last in the implementation sequence and was not edited. Read-only static scanning of its 10 changed files and four accessible PR conversation comments found no private Notion URLs, `collection://` references, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. Its push CI passed 16/16 tests, but no pull-request-triggered run or independent review is recorded. The `governance-policy-ci.yml` workflow is not present on `main` at this time, so re-check PR-triggered validation when the PR #8 dependency is resolved and the workflow is available from the required base/default branch. The requirement to integrate PR #9 only after the preceding work is stable remains.
-
-PR #10 was also checked read-only: its public description, eight accessible conversation comments and one review submission contained no private Notion URLs, `collection://` references or UUID-shaped workspace identifiers. This is a bounded discussion check only and does not make the review independent; the recorded approval came from the owner's alternate account.
-
-
-## Current issue-body and comment scan — 2026-12-30
-All 15 current repository issue/PR records (#1–#15) and their 33 accessible comments were scanned for email-address patterns, GitHub-token patterns, AWS access-key patterns, private-key headers, private Notion URLs and UUID-shaped identifiers. No matches were found. This is a bounded scan of current issue bodies/comments, not a scan of all historical edits, deleted comments or external artifacts.
-
-
-## Source-repository boundary
-The connected `san3a-platform` repository currently contains governance workflows, role contracts, evidence records and repository-control code; it must not be assumed to be the full San3a application source. The two application commit SHAs cited in issue #14 (`7f86db9…` and `d51917f…`) were not found by exact-commit lookup in this repository or the connected repository search. Their application-source repository and environment therefore remain unverified. Keep app-source repositories separate from the shared governance repository, and do not claim the issue #14 database migration or device behavior was verified here.
-
-
-## PR #9 dependency reconciliation required
-Read-only comparison of `.github/workflows/daily-repository-activity.yml` on PR #9 versus the latest PR #8 branch found that PR #9's snapshot predates the pagination hardening: it does not contain `collect_paginated` / `has_next_link` and still uses unpaginated `api()` for the issue-comment history, issue-list duplicate lookup and receipt-history reads. When PR #9 is handled last, it must be rebased/reconciled onto the latest PR #8 result and those three reads must retain the `api_paginated` fail-closed behavior. Preserve PR #9's intended Founder-by-Exception logic and governance version 1.1.0 while porting the pagination helper and updating the three reads. Do not merge PR #9 as-is or allow it to revert PR #8's pagination controls. PR #9 remains unedited.
+**Status: DRAFT.** This branch contains documentation scaffolding and draft overlays only. No PR is approved for merge by this plan. No repository copy has been created. No default-branch or production-system change is authorized.
