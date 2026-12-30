@@ -105,8 +105,20 @@ Trigger: assignment baseline or delivery status update. Inputs: immutable baseli
 ### 21. Independent Reviewer — independent evidence assurance
 Trigger: COO-defined independent gate or material-risk review. Inputs: review scope, criteria, raw artifact/diff/logs, decision history and conflict declaration. Procedure: declare conflicts and recuse if compromised; obtain original criteria/evidence; inspect artifact and raw outputs, not summary only; reproduce critical checks where feasible; record method/sample/limitations; classify findings with exact evidence; state acceptance impact/correction; report directly to COO; independently retest corrections. Watch for author influence, incomplete evidence and self-review. Avoid reporting through executor, rewriting work or replacing acceptance authority. Output: independent report to COO and coordination notice to San3a Agent.
 
-## 4. Executable tests
-Run unit tests: python -m unittest governance.roles.test_role_contract -v
-Inspect CLI: python governance/roles/role_contract.py --help
-Validate a role-specific JSON packet: python governance/roles/role_contract.py --role intake_controller --packet packet.json
-A passing contract means required handoff fields are present and routed to the correct role. It does not prove that domain work has been performed.
+## 4. Executable tests and integrated first-four lifecycle
+
+Run every role contract and operational gate test:
+`python -m unittest discover -s governance/roles -p 'test_*.py' -v`
+
+Run the first-four lifecycle validator locally from Python:
+`from governance.roles.operational_roles import run_first_four_pipeline`
+
+The function accepts five structured objects: `intake`, `assignment`, `acknowledgement`, `qa_report`, and `review`, plus an optional list of active assignments. It returns stage-by-stage ACCEPTED/BLOCKED evidence and stops at the first failed gate. It is deterministic and side-effect-free; it does not create GitHub issues, assign real operators, reserve a persistent lock, execute application changes or authenticate an independent human reviewer.
+
+GitHub Actions manual validation:
+1. Open Actions → San3a Role Contract Tests → Run workflow.
+2. Select any valid role ID and provide the ordinary role packet JSON.
+3. Optionally provide `pipeline_json` containing the five objects above and optional `active_assignments`.
+4. The workflow runs all unit tests, then the role packet check, then the integrated first-four lifecycle. A non-ACCEPTED pipeline exits unsuccessfully and prints the exact blocked stage/errors.
+
+A passing contract means the declared packet satisfies the tested gates. It does not prove live application behavior, actual independent identity, durable concurrency control or that domain work was performed.
