@@ -212,6 +212,25 @@ class IntegratedFirstFourPipelineTests(unittest.TestCase):
         self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
         self.assertIn("REVIEWER_NOT_INDEPENDENT", result["stages"][-1]["errors"])
 
+
+    def test_malformed_assignment_fails_closed_without_exception(self):
+        result = run_first_four_pipeline(self.packet(), None, self.acknowledgement(),
+                                         self.qa(), self.review())
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["stages"][-1]["errors"], ["ASSIGNMENT_MUST_BE_OBJECT"])
+
+    def test_malformed_qa_report_fails_closed_without_exception(self):
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         None, self.review())
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["stages"][-1]["errors"], ["QA_REPORT_MUST_BE_OBJECT"])
+
+    def test_malformed_review_fails_closed_without_exception(self):
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         self.qa(), None)
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertEqual(result["stages"][-1]["errors"], ["REVIEW_MUST_BE_OBJECT"])
+
     def test_active_overlap_blocks_dispatch(self):
         active = {**self.assignment(), "assignment_id": "A-prior"}
         result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
