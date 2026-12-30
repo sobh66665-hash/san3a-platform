@@ -29,6 +29,12 @@ concurrency:
 jobs:
   lifecycle-and-operations:
     name: Run lifecycle controls and collect evidence
+    # Public repositories must not run this write-capable intake workflow for arbitrary public issue/comment events.
+    if: >-
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' && github.event.issue.author_association == 'OWNER') ||
+      (github.event_name == 'issue_comment' && github.event.comment.author_association == 'OWNER' && github.event.issue.pull_request == null)
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -47,6 +53,7 @@ jobs:
           TASK_RESTRICTED: ${{ github.event.inputs.requires_restricted_action || 'false' }}
           TASK_RUN_ID: ${{ github.run_id }}
           GITHUB_ACTOR: ${{ github.actor }}
+          SAN3A_COO_APPROVER_LOGIN: ${{ vars.SAN3A_COO_APPROVER_LOGIN || '' }}
           TASK_SOURCE_CHANNEL: ${{ github.event.inputs.source_channel || 'workflow_dispatch' }}
           TASK_REQUESTER_ROLE: ${{ github.event.inputs.requester_role || 'Other' }}
           TASK_PARENT_ID: ${{ github.event.inputs.parent_request_id || '' }}
@@ -59,7 +66,7 @@ jobs:
           TASK_COST: ${{ github.event.inputs.cost_estimate || 'UNAVAILABLE' }}
         run: |
           python3 - <<'PY'
-          import datetime, json, os, urllib.request, urllib.error
+          import base64, datetime, json, os, re, urllib.request, urllib.error
 
           REPO = os.environ["GITHUB_REPOSITORY"]
           TOKEN = os.environ["GH_TOKEN"]
@@ -79,6 +86,7 @@ jobs:
               except Exception as exc:
                   print(f"ISSUE_EVENT_PARSE_ERROR: {exc}")
           ACTOR = os.environ.get("GITHUB_ACTOR", "UNKNOWN")
+          COO_APPROVER_LOGIN = os.environ.get("SAN3A_COO_APPROVER_LOGIN", "").strip().lower()
           ISSUE = EVENT_PAYLOAD.get("issue", {}) if EVENT_NAME in ("issues", "issue_comment") else {}
           ISSUE_NUMBER = ISSUE.get("number")
           COMMENT = EVENT_PAYLOAD.get("comment", {}) if EVENT_NAME == "issue_comment" else {}
@@ -143,6 +151,106 @@ jobs:
               except Exception as exc:
                   return {"_error": str(exc)}
 
+          def collect_paginated(fetch_page, max_pages=10):
+              """Collect every page; fail closed if the source fails or the cap is reached."""
+              collected = []
+              for page in range(1, max_pages + 1):
+                  response = fetch_page(page)
+                  if not isinstance(response, tuple) or len(response) != 2:
+                      return {"_error": "invalid_page_response"}
+                  items, has_next = response
+                  if not isinstance(items, list):
+                      return {"_error": "page_payload_not_list"}
+                  collected.extend(items)
+                  if not has_next:
+                      return collected
+              return {"_error": "pagination_limit_exceeded"}
+
+          def has_next_link(link_header):
+              """Parse GitHub Link relations; malformed non-empty headers fail closed."""
+              def split_quoted(value, separator):
+                  parts = []
+                  current = []
+                  in_quotes = False
+                  in_angle = False
+                  escaped = False
+                  for character in value:
+                      if escaped:
+                          current.append(character)
+                          escaped = False
+                          continue
+                      if character == "\\" and in_quotes:
+                          current.append(character)
+                          escaped = True
+                          continue
+                      if character == '"':
+                          in_quotes = not in_quotes
+                          current.append(character)
+                          continue
+                      if not in_quotes and character == '<':
+                          in_angle = True
+                      elif not in_quotes and character == '>':
+                          in_angle = False
+                      if character == separator and not in_quotes and not in_angle:
+                          parts.append("".join(current))
+                          current = []
+                      else:
+                          current.append(character)
+                  if in_quotes or escaped or in_angle:
+                      raise ValueError("malformed_link_header_quotes")
+                  parts.append("".join(current))
+                  return parts
+
+              header = (link_header or "").strip()
+              if not header:
+                  return False
+
+              has_next = False
+              for part in split_quoted(header, ","):
+                  part = part.strip()
+                  if not part.startswith("<"):
+                      raise ValueError("malformed_link_header_target")
+                  target, separator, parameters = part[1:].partition(">")
+                  if not separator or not target or "<" in parameters or ">" in parameters:
+                      raise ValueError("malformed_link_header_target")
+
+                  for attribute in split_quoted(parameters, ";"):
+                      attribute = attribute.strip()
+                      if not attribute:
+                          continue
+                      key, equals, value = attribute.partition("=")
+                      if not equals or not key.strip():
+                          raise ValueError("malformed_link_header_parameter")
+                      if key.strip().lower() == "rel":
+                          value = value.strip()
+                          if value.startswith('"'):
+                              if len(value) < 2 or not value.endswith('"'):
+                                  raise ValueError("malformed_link_header_relation")
+                              value = value[1:-1]
+                          elif '"' in value:
+                              raise ValueError("malformed_link_header_relation")
+                          relations = [relation.lower() for relation in value.split()]
+                          if not relations:
+                              raise ValueError("malformed_link_header_relation")
+                          if "next" in relations:
+                              has_next = True
+              return has_next
+
+          def api_paginated(path, max_pages=10):
+              def fetch_page(page):
+                  separator = "&" if "?" in path else "?"
+                  url = f"https://api.github.com/repos/{REPO}/{path}{separator}page={page}"
+                  req = urllib.request.Request(url, headers=HEADERS)
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      payload = json.load(response)
+                      link = response.headers.get("Link", "")
+                      has_next = has_next_link(link)
+                      return payload, has_next
+              try:
+                  return collect_paginated(fetch_page, max_pages=max_pages)
+              except Exception as exc:
+                  return {"_error": str(exc)}
+
           def api_write(path, payload):
               req = urllib.request.Request(
                   f"https://api.github.com/repos/{REPO}/{path}",
@@ -151,6 +259,80 @@ jobs:
                   method="POST")
               with urllib.request.urlopen(req, timeout=20) as response:
                   return json.load(response)
+
+          def load_mandatory_governance_assets():
+              ref = os.environ.get("GITHUB_SHA", "").strip()
+              required_assets = {
+                  "governance/ai/INTAKE_GOVERNANCE_ENGINE.md": [
+                      "## 1. Purpose and mandatory rule", "## 5. Decision gate", "## 8. Fail-closed and change control"
+                  ],
+                  "governance/ai/REFERENCE_LIBRARY.md": [
+                      "## Mandatory review rule", "NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"
+                  ],
+              }
+              errors = []
+              for path, markers in required_assets.items():
+                  if not ref:
+                      errors.append("GITHUB_SHA unavailable")
+                      break
+                  item = api("contents/" + path + "?ref=" + ref)
+                  if not isinstance(item, dict) or item.get("encoding") != "base64" or not item.get("content"):
+                      errors.append(path + ": missing or unreadable")
+                      continue
+                  try:
+                      decoded = base64.b64decode(item["content"]).decode("utf-8")
+                  except Exception:
+                      errors.append(path + ": decode failed")
+                      continue
+                  missing_markers = [marker for marker in markers if marker not in decoded]
+                  if missing_markers:
+                      errors.append(path + ": required sections/IDs missing: " + ", ".join(missing_markers))
+              return len(errors) == 0, errors
+
+          GOVERNANCE_ASSETS_READY, GOVERNANCE_ASSET_ERRORS = load_mandatory_governance_assets()
+
+          def latest_intake_receipt_status(comments):
+              """Return the newest authentic bot receipt status, never any historical READY status."""
+              receipts = []
+              for item in comments:
+                  body = item.get("body") or ""
+                  author = (item.get("user") or {}).get("login", "")
+                  if author != "github-actions[bot]" or "San3a Intake Controller — automatic receipt" not in body:
+                      continue
+                  match = re.search(r"^\*\*Intake status:\*\*\s*(.+)$", body, re.MULTILINE)
+                  if match:
+                      receipts.append((item.get("created_at", ""), match.group(1).strip()))
+              if not receipts:
+                  return None
+              return max(receipts, key=lambda row: row[0])[1]
+
+          def has_bot_receipt_marker(comments, marker):
+              return any(
+                  (item.get("user") or {}).get("login") == "github-actions[bot]"
+                  and marker in (item.get("body") or "")
+                  for item in comments
+              )
+          def coo_approver_matches(actor, configured_login):
+              return bool(configured_login) and actor.strip().lower() == configured_login.strip().lower()
+
+          APPROVED_REFERENCE_IDS = {"NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"}
+          def mandatory_governance_gate(fields, assets_ready=False):
+              governance_ok = (
+                  assets_ready
+                  and fields.get("governance_version", "") == "1.0.0"
+                  and fields.get("governance_review", "").upper() == "PASS"
+                  and bool(fields.get("governance_evidence", "").strip())
+              )
+              reference_ids = {value.strip() for value in fields.get("reference_ids", "").split(",") if value.strip()}
+              references_ok = (
+                  fields.get("reference_review", "").upper() == "PASS"
+                  and bool(reference_ids)
+                  and reference_ids.issubset(APPROVED_REFERENCE_IDS)
+                  and bool(fields.get("reference_evidence", "").strip())
+              )
+              return governance_ok, references_ok
+
+
 
           COO_DECISION_RESULT = None
           if EVENT_NAME == "issue_comment" and ISSUE_NUMBER:
@@ -167,8 +349,10 @@ jobs:
               }
               decision = commands.get(first_line)
               if decision:
-                  if AUTHOR_ASSOCIATION != "OWNER":
-                      COO_DECISION_RESULT = "REJECTED: only the verified repository owner may issue a COO decision command."
+                  if not COO_APPROVER_LOGIN:
+                      COO_DECISION_RESULT = "BLOCKED: SAN3A_COO_APPROVER_LOGIN is not configured; repository OWNER association is not a COO role mapping."
+                  elif not coo_approver_matches(ACTOR, COO_APPROVER_LOGIN):
+                      COO_DECISION_RESULT = "REJECTED: actor does not match the configured COO approver identity."
                   elif ISSUE.get("state") != "open":
                       COO_DECISION_RESULT = "REJECTED: the request issue must be open before a decision."
                   else:
@@ -179,21 +363,43 @@ jobs:
                               fields[key.strip().lower()] = value.strip()
                       reason = fields.get("reason", "")
                       if decision == "APPROVED_FOR_PLANNING":
-                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted"]
+                          required = ["scope", "acceptance", "risk", "dependencies", "cost", "evidence", "restricted", "authority", "governance_version", "governance_review", "governance_evidence", "reference_review", "reference_ids", "reference_evidence"]
+                          governance_gate_ok, reference_gate_ok = mandatory_governance_gate(fields, GOVERNANCE_ASSETS_READY)
                           missing = [key for key in required if not fields.get(key)]
+                          if not governance_gate_ok:
+                              missing.append("valid governance review (governance_version=1.0.0, governance_review=PASS, governance_evidence)")
+                          if not reference_gate_ok:
+                              missing.append("valid mandatory reference review (reference_review=PASS, approved reference_ids, reference_evidence)")
                           restricted_value = fields.get("restricted", "").lower()
                           if missing:
                               COO_DECISION_RESULT = "REJECTED: approval package incomplete; missing " + ", ".join(missing) + "."
                           elif restricted_value != "not_required":
                               COO_DECISION_RESULT = "REJECTED: restricted actions cannot pass this planning gate; explicitly exclude them from scope or use a separate reserved approval process."
                           else:
-                              existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?per_page=100")
+                              existing_comments = api_paginated(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
                               existing = existing_comments if isinstance(existing_comments, list) else []
-                              has_intake_receipt = any("San3a Intake Controller — automatic receipt" in (item.get("body") or "") and "READY_FOR_COO_TRIAGE" in (item.get("body") or "") for item in existing)
-                              prior_handover = any("PLANNING HANDOVER CREATED:" in (item.get("body") or "") for item in existing)
-                              if not has_intake_receipt:
-                                  COO_DECISION_RESULT = "REJECTED: no successful READY_FOR_COO_TRIAGE intake receipt exists on this request."
-                              elif prior_handover:
+                              latest_receipt = latest_intake_receipt_status(existing) if isinstance(existing_comments, list) else None
+                              prior_handover = any(
+                                  (item.get("user") or {}).get("login") == "github-actions[bot]"
+                                  and "PLANNING HANDOVER CREATED:" in (item.get("body") or "")
+                                  for item in existing
+                              )
+                              existing_issues = api_paginated("issues?state=all&per_page=100")
+                              matching_handover = []
+                              if isinstance(existing_issues, list):
+                                  matching_handover = [
+                                      item for item in existing_issues
+                                      if item.get("number") != ISSUE_NUMBER
+                                      and "[PLANNING HANDOVER]" in (item.get("title") or "")
+                                      and f"SAN3A-ISSUE-{ISSUE_NUMBER}" in ((item.get("title") or "") + "\n" + (item.get("body") or ""))
+                                  ]
+                              if not isinstance(existing_comments, list):
+                                  COO_DECISION_RESULT = "BLOCKED: unable to verify the current intake receipt history."
+                              elif latest_receipt is None or not latest_receipt.startswith("READY_FOR_COO_TRIAGE"):
+                                  COO_DECISION_RESULT = "REJECTED: the latest authentic intake receipt is not READY_FOR_COO_TRIAGE."
+                              elif not isinstance(existing_issues, list):
+                                  COO_DECISION_RESULT = "BLOCKED: unable to verify existing planning handovers; no new handover created."
+                              elif prior_handover or matching_handover:
                                   COO_DECISION_RESULT = "REJECTED: a planning handover already exists; duplicate handover prevented."
                               else:
                                   parent_url = ISSUE.get("html_url", f"https://github.com/{REPO}/issues/{ISSUE_NUMBER}")
@@ -202,7 +408,7 @@ jobs:
                                       "",
                                       f"- Parent request: #{ISSUE_NUMBER} — {parent_url}",
                                       f"- Decision: {decision}",
-                                      f"- Decision maker: @{ACTOR} (GitHub author association OWNER)",
+                                      f"- Decision maker: @{ACTOR} (configured COO approver; GitHub association {AUTHOR_ASSOCIATION})",
                                       f"- Decision time: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                                       "- Handover boundary: planning only; no implementation or execution authorization.",
                                       "",
@@ -219,6 +425,12 @@ jobs:
                                       "## Evidence references", fields["evidence"],
                                       "",
                                       "## Restricted-action gate", fields["restricted"],
+                                      "",
+                                      "## Authority evidence", fields["authority"],
+                                      "",
+                                      "## Mandatory internal governance review", f"Policy version: {fields['governance_version']}", f"Result: {fields['governance_review']}", fields["governance_evidence"],
+                                      "",
+                                      "## Mandatory external reference review", f"Result: {fields['reference_review']}", f"Reference IDs: {fields['reference_ids']}", fields["reference_evidence"],
                                       "",
                                       "## Original request", ISSUE.get("body", "")
                                   ] + ([
@@ -285,6 +497,7 @@ jobs:
               "- Paid APIs and external paid services: **not invoked**.",
               "",
               "## Operating report",
+              f"- Mandatory governance assets: {'VERIFIED' if GOVERNANCE_ASSETS_READY else 'UNAVAILABLE — ' + '; '.join(GOVERNANCE_ASSET_ERRORS)}",
           ]
           # Task Intake SOP v1.1 — operational rules and bounded state machine.
           # This is a per-run intake processor, not a persistent registry or execution engine.
@@ -298,7 +511,20 @@ jobs:
           elif EVENT_NAME == "issue_comment":
               ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
           SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
-          REQUESTER_ROLE = ("Founder" if AUTHOR_ASSOCIATION == "OWNER" else "Other") if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          # GitHub author association is not a business-role or delegated-authority mapping.
+          REQUESTER_ROLE = "UNVERIFIED" if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          REQUESTER_ROLE_VERIFICATION = "UNVERIFIED — no approved business-role mapping is configured in this workflow"
+          def resolve_requester_identity(event_name, actor, requested_by, issue_user_login=""):
+              """Resolve identity only from an authenticated event actor; never infer business role."""
+              if event_name == "issues":
+                  identity = (issue_user_login or "").strip() or (actor or "").strip()
+                  source = "authenticated_issue_author" if (issue_user_login or "").strip() else "authenticated_event_actor_fallback"
+                  return identity, source
+              requested = (requested_by or "").strip()
+              authenticated_actor = (actor or "").strip()
+              if requested and authenticated_actor and requested.lower() == authenticated_actor.lower():
+                  return requested, "authenticated_workflow_dispatch_actor"
+              return "", "missing_or_mismatched_requester_identity"
           PARENT_ID = os.environ.get("TASK_PARENT_ID", "").strip()
           COMPONENT = os.environ.get("TASK_COMPONENT", "").strip()
           SCOPE_IN = os.environ.get("TASK_SCOPE_IN", "").strip()
@@ -335,9 +561,11 @@ jobs:
           desc_missing = not TASK_DESCRIPTION.strip()
           criteria_missing = not TASK_ACCEPTANCE.strip()
           scope_missing = not SCOPE_IN or not SCOPE_OUT
+          TASK_REQUESTED_BY, REQUESTER_IDENTITY_SOURCE = resolve_requester_identity(
+              EVENT_NAME, ACTOR, TASK_REQUESTED_BY, (ISSUE.get("user") or {}).get("login", "")
+          )
           if EVENT_NAME == "issues":
-              TASK_REQUESTED_BY = ACTOR
-              # GitHub's OWNER author_association is used only as repository-owner identity evidence.
+              # The issue author is the requester identity; GitHub OWNER association does not verify a business role.
               SCOPE_IN = SCOPE_IN or "To be clarified during COO triage from the request text."
               SCOPE_OUT = SCOPE_OUT or "Excluded actions require separate explicit approval."
               DEPENDENCIES = DEPENDENCIES or "Not yet assessed; assigned during triage."
@@ -346,9 +574,10 @@ jobs:
               COMPONENT = COMPONENT or "To be classified during triage."
               TASK_ACCEPTANCE = TASK_ACCEPTANCE or "Acceptance criteria to be derived and confirmed during triage; requester is not required to prefill."
           criteria_missing = not TASK_ACCEPTANCE.strip()
-          requester_known = bool(TASK_REQUESTED_BY.strip()) and REQUESTER_ROLE != "Other"
+          requester_identity_known = bool(TASK_REQUESTED_BY.strip())
+          # Identity completeness and business-role verification are separate controls.
+          # An authenticated requester may reach COO triage while role/authority remains UNVERIFIED.
           source_authenticated = bool(ACTOR and ACTOR != "UNKNOWN")
-          requester_role_verified = (AUTHOR_ASSOCIATION == "OWNER") if EVENT_NAME == "issues" else False
           declared_restricted = TASK_RESTRICTED.strip().lower() == "true"
           text_to_scan = " ".join([TASK_TITLE,TASK_DESCRIPTION,SCOPE_IN,SCOPE_OUT]).lower()
           # Detect an explicitly requested restricted action, not a request that merely says it must NOT happen.
@@ -363,15 +592,16 @@ jobs:
           ]
           def phrase_is_positive_request(text, phrase):
               # Explicitly negated phrases are constraints, not requests to perform the action.
-              import re
               for match in re.finditer(re.escape(phrase), text):
                   prefix = text[max(0, match.start()-48):match.start()]
+                  # Match negation immediately before the action, not anywhere in the request.
                   negation_patterns = [
-                      r"\\bno\\s+(?:more\\s+)?$", r"\\bnot\\s+(?:to\\s+)?$", r"\\bwithout\\s+$",
-                      r"\\bdo\\s+not\\s+(?:try\\s+to\\s+)?$", r"\\bmust\\s+not\\s+$",
-                      r"\\bnever\\s+$", r"\\bprohibit(?:ed)?\\s+(?:from\\s+)?$",
-                      r"لا\\s*$", r"عدم\\s*$", r"دون\\s*$", r"بدون\\s*$",
-                      r"منع\\s*$", r"يحظر\\s*$", r"لا\\s+(?:تحاول|تحاولوا|يتم|تقم|تقوم|تقوموا)\\s+(?:ب)?$",
+                      r"\bno\s+(?:more\s+)?$", r"\bnot\s+(?:to\s+)?$", r"\bwithout\s+$",
+                      r"\bdo\s+not\s+(?:try\s+to\s+)?$", r"\bmust\s+not\s+$",
+                      r"\bnever\s+$", r"\bprohibit(?:ed)?\s+(?:from\s+)?$",
+                      r"لا\s*$", r"عدم\s*$", r"دون\s*$", r"بدون\s*$",
+                      r"منع\s*$", r"يحظر\s*$",
+                      r"لا\s+(?:تحاول|تحاولوا|يتم|تقم|تقوم|تقوموا)\s+(?:ب)?$",
                   ]
                   if not any(re.search(pattern, prefix) for pattern in negation_patterns):
                       return True
@@ -397,7 +627,7 @@ jobs:
           if title_missing: missing_fields.append("title")
           if desc_missing: missing_fields.append("description / original request")
           if criteria_missing: missing_fields.append("testable acceptance criteria")
-          if not requester_known or not requester_role_verified: missing_fields.append("verified requester role / authority mapping")
+          if not requester_identity_known: missing_fields.append("requester identity")
           if not SCOPE_IN: missing_fields.append("scope_in")
           if not SCOPE_OUT: missing_fields.append("scope_out")
           if not EVIDENCE_REFS: missing_fields.append("evidence reference or explicit reason evidence is unavailable")
@@ -408,13 +638,16 @@ jobs:
 
           # A GitHub actor proves only the authenticated account that dispatched the run;
           # it does not prove the business role claimed in requester_role.
-          source_status = "SOURCE_VERIFICATION_PENDING" if source_authenticated else "SOURCE_UNVERIFIED"
+          source_status = "SOURCE_AUTHENTICATED_ROLE_UNVERIFIED" if source_authenticated and requester_identity_known else "SOURCE_UNVERIFIED"
           completeness = "INCOMPLETE" if title_missing or desc_missing else ("NEEDS_CLARIFICATION" if missing_fields else "COMPLETE")
-          if restricted_signal:
+          if not GOVERNANCE_ASSETS_READY:
+              intake_status = "BLOCKED — GOVERNANCE_OR_REFERENCE_ASSETS_UNAVAILABLE"
+              initial_state = "BLOCKED"
+          elif restricted_signal:
               intake_status = "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"
               initial_state = "BLOCKED"
-          elif not source_authenticated or not requester_known or not requester_role_verified:
-              intake_status = "SOURCE_UNVERIFIED — authenticated account exists, but requester business role/authority is not verified"
+          elif not source_authenticated or not requester_identity_known:
+              intake_status = "SOURCE_UNVERIFIED — authenticated requester identity is missing or mismatched; business role/authority remains UNVERIFIED"
               initial_state = "SOURCE_VERIFICATION"
           elif completeness == "INCOMPLETE":
               intake_status = "INCOMPLETE — essential title/description missing"
@@ -439,6 +672,37 @@ jobs:
               if coo: return "READY_FOR_COO_TRIAGE"
               return "VALIDATION_PENDING"
           INTAKE_TESTS = [
+              ("issue author identity resolves from authenticated issue payload", resolve_requester_identity("issues", "fallback-user", "Unknown", "issue-author")[0], "issue-author"),
+              ("issue actor fallback resolves when issue user login is absent", resolve_requester_identity("issues", "authenticated-actor", "Unknown", "")[0], "authenticated-actor"),
+              ("dispatch requester must match authenticated actor", resolve_requester_identity("workflow_dispatch", "actor-one", "actor-two")[0], ""),
+              ("dispatch requester matching authenticated actor is accepted", resolve_requester_identity("workflow_dispatch", "actor-one", "ACTOR-ONE")[0], "ACTOR-ONE"),
+              ("OWNER association alone does not verify business role", REQUESTER_ROLE_VERIFICATION.startswith("UNVERIFIED"), True),
+              ("COO approver unset blocks decision", coo_approver_matches("sobh66665-hash", ""), False),
+              ("wrong COO approver rejected", coo_approver_matches("other-user", "coo-user"), False),
+              ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
+              ("governance gate rejects missing review", mandatory_governance_gate({})[0], False),
+              ("governance gate rejects unavailable assets by default", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], False),
+              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
+              ("reference gate rejects missing review", mandatory_governance_gate({})[1], False),
+              ("reference gate rejects unknown reference ID", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"UNAPPROVED","reference_evidence":"source record"})[1], False),
+              ("reference gate accepts approved cited source", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"NIST-AIRMF, OECD-AI","reference_evidence":"NIST AI RMF Govern function; OECD AI Principles"})[1], True),
+              ("Arabic negated permission constraint", phrase_is_positive_request("لا تحاول تغيير صلاحيات أو حسابات", "تغيير صلاحيات"), False),
+              ("Arabic negated database constraint", phrase_is_positive_request("بدون تعديل قاعدة البيانات", "تعديل قاعدة البيانات"), False),
+              ("English negated database constraint", phrase_is_positive_request("do not modify database", "modify database"), False),
+              ("positive restricted request remains detected", phrase_is_positive_request("أطلب تغيير صلاحيات الإنتاج", "تغيير صلاحيات"), True),
+              ("latest receipt wins over older READY receipt", latest_intake_receipt_status([
+                  {"user":{"login":"github-actions[bot]"},"created_at":"2026-12-29T09:00:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** READY_FOR_COO_TRIAGE"},
+                  {"user":{"login":"github-actions[bot]"},"created_at":"2026-12-29T09:01:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** BLOCKED — RESTRICTED_APPROVAL_REQUIRED"}
+              ]), "BLOCKED — RESTRICTED_APPROVAL_REQUIRED"),
+              ("forged non-bot READY receipt rejected", latest_intake_receipt_status([
+                  {"user":{"login":"ordinary-user"},"created_at":"2026-12-29T09:00:00Z","body":"San3a Intake Controller — automatic receipt\n**Intake status:** READY_FOR_COO_TRIAGE"}
+              ]), None),
+              ("duplicate bot receipt event suppressed", has_bot_receipt_marker([
+                  {"user":{"login":"github-actions[bot]"},"body":"<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"}
+              ], "<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"), True),
+              ("forged user receipt marker ignored", has_bot_receipt_marker([
+                  {"user":{"login":"ordinary-user"},"body":"<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"}
+              ], "<!-- san3a-intake-receipt:6:opened:2026-12-29T09:00:00Z -->"), False),
               ("missing title", classify_test("", "desc", "criteria"), "INCOMPLETE"),
               ("missing description", classify_test("title", "", "criteria"), "INCOMPLETE"),
               ("missing acceptance criteria", classify_test("title", "desc", ""), "NEEDS_CLARIFICATION"),
@@ -455,6 +719,15 @@ jobs:
               ("approval without evidence", "REJECT_APPROVAL", "REJECT_APPROVAL"),
           ]
 
+          lines += ["", "## Governance and reference gate self-tests"]
+          for test_name, actual, expected in INTAKE_TESTS:
+              passed = actual == expected
+              lines.append(f"- {'PASS' if passed else 'FAIL'} — {test_name}; actual={actual!r}; expected={expected!r}")
+          failed_gate_tests = [name for name, actual, expected in INTAKE_TESTS if actual != expected]
+          lines.append(f"- Summary: {len(INTAKE_TESTS) - len(failed_gate_tests)} PASS / {len(failed_gate_tests)} FAIL.")
+          if failed_gate_tests:
+              lines.append("- Gate self-tests failed; planning approval must be treated as BLOCKED pending correction.")
+
           # Task Intake records a submitted request in this run report only.
           # It does not approve planning/execution, create an issue, call Lovable, or grant permissions.
           if (EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task") or EVENT_NAME == "issues":
@@ -464,8 +737,9 @@ jobs:
                   f"- Durable intake record: GitHub Issue #{ISSUE_NUMBER} ({ISSUE.get('html_url', 'unavailable')})" if ISSUE_NUMBER else "- Durable intake record: run artifact only.",
                   f"- Parent Request ID: {PARENT_ID or 'NONE'}",
                   f"- GitHub authenticated actor: {ACTOR}",
-                  f"- Claimed requester: {TASK_REQUESTED_BY or 'Unknown'} / role: {REQUESTER_ROLE}",
-                  f"- Authenticated GitHub actor: {ACTOR}; business-role mapping verified: {requester_role_verified}",
+                  f"- Requester identity: {TASK_REQUESTED_BY or 'Unknown'} / identity source: {REQUESTER_IDENTITY_SOURCE}",
+                  f"- Claimed requester role: {REQUESTER_ROLE}; role verification: {REQUESTER_ROLE_VERIFICATION}.",
+                  f"- Authenticated GitHub actor: {ACTOR}; repository-owner association: {AUTHOR_ASSOCIATION}; association is not business-role evidence.",
                   f"- Source channel: {SOURCE_CHANNEL}; verification: {source_status}",
                   f"- Received at: {NOW.strftime('%Y-%m-%d %H:%M:%S UTC')}",
                   "- Project: San3a (this intake workflow is scoped to San3a only).",
@@ -701,26 +975,35 @@ jobs:
                   duplicate_note = "Possible similar open requests: " + ", ".join(f"#{d.get('number')} {d.get('html_url')}" for d in dupes[:5])
               else:
                   duplicate_note = "No exact-title open duplicate found (semantic similarity is not guaranteed)."
+              event_action = EVENT_PAYLOAD.get("action", "unknown")
+              event_updated_at = ISSUE.get("updated_at", "unknown")
+              receipt_marker = f"<!-- san3a-intake-receipt:{ISSUE_NUMBER}:{event_action}:{event_updated_at} -->"
+              existing_receipts = api_paginated(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
               status_line = "\n".join([
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
-                  f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; Founder identity verified only when association is OWNER).",
-                  "**Next:** COO triage; this registration is not approval for planning or execution.",
+                  f"**Source:** @{ACTOR} (GitHub author association: {AUTHOR_ASSOCIATION}; repository ownership does not independently verify business role).",
+                  "**Next:** COO triage; mandatory internal governance and external reference reviews are required before planning approval.",
                   f"**Duplicate check:** {duplicate_note}",
                   "**Original request:** preserved in this issue body.",
                   "**Boundaries:** no Lovable credits, paid APIs, secrets, database/Auth/RLS or production changes."
               ])
-              comment_body = "San3a Intake Controller — automatic receipt\n\n" + status_line
-              try:
-                  post_req = urllib.request.Request(
-                      f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
-                      data=json.dumps({"body": comment_body}).encode("utf-8"),
-                      headers={**HEADERS, "Content-Type": "application/json"},
-                      method="POST")
-                  with urllib.request.urlopen(post_req, timeout=20) as response:
-                      print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
-              except Exception as exc:
-                  print(f"INTAKE_COMMENT_FAILED: {exc}")
+              if not isinstance(existing_receipts, list):
+                  print("INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed.")
+              elif has_bot_receipt_marker(existing_receipts, receipt_marker):
+                  print("INTAKE_RECEIPT_ALREADY_RECORDED: duplicate event suppressed.")
+              else:
+                  comment_body = receipt_marker + "\n\nSan3a Intake Controller — automatic receipt\n\n" + status_line
+                  try:
+                      post_req = urllib.request.Request(
+                          f"https://api.github.com/repos/{REPO}/issues/{ISSUE_NUMBER}/comments",
+                          data=json.dumps({"body": comment_body}).encode("utf-8"),
+                          headers={**HEADERS, "Content-Type": "application/json"},
+                          method="POST")
+                      with urllib.request.urlopen(post_req, timeout=20) as response:
+                          print(f"INTAKE_COMMENT_CREATED: HTTP {response.status}")
+                  except Exception as exc:
+                      print(f"INTAKE_COMMENT_FAILED: {exc}")
 
           if COO_DECISION_RESULT:
               lines += ["", "## COO decision processing", f"- {COO_DECISION_RESULT}", "- Planning handover, if created, authorizes planning only; it does not authorize execution."]
