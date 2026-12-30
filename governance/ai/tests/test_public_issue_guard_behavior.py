@@ -2,6 +2,8 @@ from pathlib import Path
 import re
 import unittest
 
+from governance.ai.coo_policy import GOVERNANCE_ENGINE_VERSION
+
 # Exercise the exact job-level GitHub Actions guard from the production workflow.
 WORKFLOW = Path(".github/workflows/daily-repository-activity.yml").read_text(encoding="utf-8")
 
@@ -160,7 +162,7 @@ APPROVED_IDS_NODE = next(
     if isinstance(node, ast.Assign)
     and any(isinstance(target, ast.Name) and target.id == "APPROVED_REFERENCE_IDS" for target in node.targets)
 )
-HELPER_NAMESPACE = {"re": re}
+HELPER_NAMESPACE = {"re": re, "GOVERNANCE_ENGINE_VERSION": GOVERNANCE_ENGINE_VERSION}
 exec(compile(ast.Module(body=[APPROVED_IDS_NODE, *HELPER_NODES], type_ignores=[]),
              "daily-repository-activity.yml", "exec"), HELPER_NAMESPACE)
 
@@ -213,7 +215,7 @@ class IntakeDecisionHelperTests(unittest.TestCase):
     def test_governance_gate_requires_verified_assets_and_evidence(self):
         check = HELPER_NAMESPACE["mandatory_governance_gate"]
         fields = {
-            "governance_version": "1.0.0",
+            "governance_version": GOVERNANCE_ENGINE_VERSION,
             "governance_review": "PASS",
             "governance_evidence": "policy section 5",
         }
