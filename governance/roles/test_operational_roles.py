@@ -225,7 +225,7 @@ class IntegratedFirstFourPipelineTests(unittest.TestCase):
         self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
 
     def test_self_review_blocks_closeout(self):
-        review = {**self.review(), "reviewer_id": "executor-1"}
+        review = {**self.review(), "author_id": "reviewer-1"}
         result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
                                          self.qa(), review)
         self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
