@@ -1,0 +1,74 @@
+{
+  "_note": "SYNTHETIC TEST DATA ONLY. Not an actual approval, person, issue, work item, execution or cost record. Commit identifiers are synthetic 40-character SHA-shaped values and do not refer to real commits.",
+  "intake": {
+    "work_id": "W-DEMO-001",
+    "request_id": "R-DEMO-001",
+    "source_ref": "issue:DEMO-001",
+    "requester_id": "synthetic-founder",
+    "raw_request": "Validate a documentation-only change through the first-four lifecycle.",
+    "received_at": "2026-12-30T09:00:00Z",
+    "governance_status": "PASS",
+    "duplicate_status": "CLEAR"
+  },
+  "assignment": {
+    "assignment_id": "A-DEMO-001",
+    "work_id": "W-DEMO-001",
+    "executor_id": "synthetic-executor",
+    "reviewer_id": "synthetic-reviewer",
+    "scope": "documentation-only test fixture",
+    "scope_key": "docs/demo",
+    "acceptance_criteria": [
+      "synthetic CI checks pass"
+    ],
+    "baseline_ref": "dddddddddddddddddddddddddddddddddddddddd",
+    "cost_ceiling": 0,
+    "approval_status": "EXECUTION_AUTHORIZED",
+    "authorization_ref": "synthetic-authorization-0001",
+    "evidence_requirements": [
+      "commit",
+      "CI run"
+    ],
+    "status": "ASSIGNED",
+    "scope_hash": "sha256:demo"
+  },
+  "acknowledgement": {
+    "assignment_id": "A-DEMO-001",
+    "executor_id": "synthetic-executor",
+    "scope_hash": "sha256:demo",
+    "decision": "ACKNOWLEDGED",
+    "acknowledged_at": "2026-12-30T09:05:00Z"
+  },
+  "qa_report": {
+    "work_id": "W-DEMO-001",
+    "tested_commit": "dddddddddddddddddddddddddddddddddddddddd",
+    "environment": "synthetic-test",
+    "acceptance_criteria": [
+      "synthetic CI checks pass"
+    ],
+    "test_cases": 1,
+    "executed_tests": 1,
+    "failed_tests": 0,
+    "skipped_tests": 0,
+    "defects": [],
+    "untested_items": [],
+    "recommendation": "PASS"
+  },
+  "review": {
+    "work_id": "W-DEMO-001",
+    "reviewer_id": "synthetic-reviewer",
+    "author_id": "synthetic-author",
+    "executor_id": "synthetic-executor",
+    "review_scope": "synthetic fixture only",
+    "acceptance_criteria": [
+      "synthetic CI checks pass"
+    ],
+    "evidence_refs": [
+      "synthetic:commit:demo-commit-0001",
+      "synthetic:ci:run-0001"
+    ],
+    "conflict_declaration": "NO_CONFLICT",
+    "findings": [],
+    "recommendation": "PASS"
+  },
+  "active_assignments": []
+}

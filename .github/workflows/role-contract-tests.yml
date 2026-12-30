@@ -1,0 +1,75 @@
+name: San3a Role Contract Tests
+# Includes deterministic first-four lifecycle simulation; no production or external writes.
+
+on:
+  pull_request:
+    paths:
+      - "governance/roles/**"
+      - ".github/workflows/role-contract-tests.yml"
+  push:
+    branches: ["feat/operational-role-workflows-2026-12-29"]
+    paths:
+      - "governance/roles/**"
+      - ".github/workflows/role-contract-tests.yml"
+  workflow_dispatch:
+    inputs:
+      role_id:
+        description: "Role whose handoff contract to validate"
+        required: true
+        type: choice
+        options: [founder, coo, san3a_agent, intake_controller, task_dispatcher, domain_manager, product_manager, journey_manager, ux_ui_manager, engineering_manager, qa_manager, security_manager, db_sre_manager, operations_manager, growth_manager, analytics_manager, risk_manager, commercial_legal_liaison, executor, results_monitor, independent_reviewer]
+      packet_json:
+        description: "JSON handoff packet; see ROLE_EXECUTION_SOPS.md for required fields"
+        required: true
+        type: string
+      pipeline_json:
+        description: "Optional end-to-end packet with intake, assignment, acknowledgement, qa_report and review objects"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  role-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Run all role contract tests
+        run: python -m unittest discover -s governance/roles -p 'test_*.py' -v
+      - name: Validate selected role handoff
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ROLE_ID: ${{ inputs.role_id }}
+          PACKET_JSON: ${{ inputs.packet_json }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from governance.roles.role_contract import validate_packet, build_receipt
+          role = os.environ["ROLE_ID"]
+          packet = json.loads(os.environ["PACKET_JSON"])
+          errors = validate_packet(role, packet)
+          print(json.dumps(build_receipt(role, packet, errors), ensure_ascii=False, indent=2))
+          sys.exit(1 if errors else 0)
+          PY
+      - name: Validate integrated first-four role lifecycle
+        if: github.event_name == 'workflow_dispatch' && inputs.pipeline_json != ''
+        env:
+          PIPELINE_JSON: ${{ inputs.pipeline_json }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from governance.roles.operational_roles import run_first_four_pipeline
+          packet = json.loads(os.environ["PIPELINE_JSON"])
+          result = run_first_four_pipeline(
+              packet.get("intake"),
+              packet.get("assignment"),
+              packet.get("acknowledgement"),
+              packet.get("qa_report"),
+              packet.get("review"),
+              packet.get("active_assignments", []),
+          )
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          sys.exit(0 if result["status"] == "ACCEPTED" else 1)
+          PY

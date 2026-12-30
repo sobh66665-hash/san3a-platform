@@ -97,5 +97,9 @@ The initial role catalogue and reporting routes are documented here:
 
 - [Role catalogue](governance/roles/ROLE_CATALOG.md)
 - [Role routing and baseline procedures](governance/roles/ROLE_ROUTING_AND_PROCEDURES.md)
+- [Detailed role execution SOPs and single-owner procedure matrix](governance/roles/ROLE_EXECUTION_SOPS.md)
+- [Executable role contract runner](governance/roles/role_contract.py)
+- [Role contract tests](governance/roles/test_role_contract.py)
+- [Role contract GitHub Actions workflow](.github/workflows/role-contract-tests.yml)
 
-Both documents are initial drafts for joint Founder/COO review. They define responsibilities and handoffs; they do not claim that independent AI-agent runtimes, automated agent-to-agent dispatch, or business-role RBAC are active.
+The role SOPs and deterministic contract runner validate required handoff inputs, outputs, routing and evidence fields. They do not instantiate 21 autonomous agents or perform specialist judgment. The workflow is read-only and validates role contracts; actual professional execution still requires an attributable operator/agent, authorized tools and evidence.
