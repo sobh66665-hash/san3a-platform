@@ -148,3 +148,5 @@ PR #8 advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. The Link-header he
 
 ## Historical-reference exposure limitation — 2026-12-30
 The PR #7 redactions update current branch files and PR descriptions only. Earlier public commits that introduced the private workspace references remain reachable in Git history; no history rewrite or force-push was performed. The existing author/committer email values also remain in historical commit metadata. Any history cleanup requires a separately approved, coordinated migration with collaborator/fork impact assessment. Until then, current-file redaction must not be described as complete historical removal.
+
+CI status correction: PR #8 pull-request run #74 (`52718946275`) subsequently completed successfully. Inspected hosted logs confirm 34/34 tests and both mandatory governance assets verified on the same candidate head as push run #73. This is two-trigger-context helper/CI evidence only; live API, end-to-end workflow and concurrency behavior remain unverified.
