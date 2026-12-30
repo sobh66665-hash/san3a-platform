@@ -72,6 +72,7 @@ class ProjectProfileIsolationTests(unittest.TestCase):
         cfo = self.contents["cfo"].casefold()
         for term in ("hourly cleaning", "childcare", "elderly care", "patient care"):
             self.assertNotIn(term, loqta)
+            self.assertNotIn(term, san3a)
             self.assertNotIn(term, cfo)
         for term in ("surplus-food", "food trucks", "restaurant offers"):
             self.assertNotIn(term, san3a)
