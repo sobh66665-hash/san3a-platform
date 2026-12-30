@@ -25,7 +25,7 @@ Non-negotiable distinctions:
 Retrieve and preserve, where available:
 1. Original GitHub Issue URL/number, complete body, author, timestamps, labels, comments, edit history and linked artifacts.
 2. Intake receipt and Request ID, including source evidence, duplicate result and restriction flags.
-3. Applicable Founder decisions, approvals and delegations, including the Council Charter section “نظام حوكمة الوكلاء” dated 21 December 2026 (Notion page ID `412ea6ce-a65a-81ad-b7cf-f7e411117d74`), while recording its current page-level verification state as `unverified`.
+3. Applicable Founder decisions, approvals and delegations, including the applicable Council Charter section dated 21 December 2026, using its canonical reference only in the access-controlled source of truth; record its current page-level verification state as `unverified`.
 4. Approved governance policies, security/privacy boundaries, role catalogue, routing procedures and SOPs.
 5. Related open/closed Issues, PRs, commits, workflow runs, tests and prior decision records.
 6. Current cost/capacity constraints and approval evidence relevant to the exact requested action.
