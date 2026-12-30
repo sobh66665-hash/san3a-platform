@@ -140,25 +140,9 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 
 ### Updated evidence interpretation
 
-- Latest PR #8 head `ba06982240ba5d982a943954a1e3b60d6c76e5f4` completed push run #71 and pull-request run #72 successfully. Both inspected logs report **32 tests passed / 0 failed** and both mandatory governance assets verified.
-- The 32 tests cover the job-level event guard, pure decision helpers (requester identity, COO approver match, governance/reference gates, Arabic/English negation, authentic/latest receipt selection), fail-closed source-order checks, pagination Link-header parsing and bounded pagination helper behavior.
-- Static inspection found and corrected a double-escaped Link-header regex that could miss GitHub's normal `rel="next"` relation. Regression tests now cover a header with `rel="next"` and a header without it.
-- These tests still do not call GitHub APIs, trigger the write-capable intake workflow, prove concurrent replay safety, or exercise an external queue, business identity provider, production application, database or paid service.
-- The original five FAIL findings are **not reclassified as PASS**. The evidence supports partial source remediation and focused helper tests only; authority/runtime gaps remain open.
+- Latest PR #8 candidate: `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac`. Push run `52727390185` and pull-request run `52727397975` both succeeded. Inspected hosted logs confirm **39 tests passed / 0 failed** on each and both mandatory governance assets verified.
+- The 39 tests cover the job-level event guard, pure decision helpers (requester identity, COO approver match, governance/reference gates, Arabic/English negation, authentic/latest receipt selection), fail-closed source-order checks, malformed and valid GitHub Link-header parsing, quoted/URI separators and bounded pagination helper behavior.
+- The Link-header parser now rejects malformed non-empty headers, validates every link-value before returning, and handles commas/semicolons inside quoted parameters and commas inside URI references. The test runner's `unittest.main()` entry point is at the end of the file so direct invocation includes the full suite.
+- These remain source/helper and CI tests. They do not call the live GitHub API, trigger the write-capable intake workflow, prove concurrent replay safety, or exercise an external queue, business identity provider, production application, database or paid service.
+- The original manual source-review tally remains **14 PASS / 5 FAIL / 0 BLOCKED / 0 NOT_RUN**. No source-review FAIL has been promoted to PASS; authority/runtime gaps remain open.
 - No live issue, external queue, business identity provider, production application, database or paid service was changed or exercised during this reassessment.
-
-
-## Latest PR #8 follow-up — 2026-12-30
-
-The PR #8 candidate advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. Its Link-header helper now parses only relation attributes after the URI delimiter, and tests cover both a URL query containing `rel=next` with an actual `rel=last` relation, and a multi-token `rel="prev next"` relation. Push run #73 (`52718941407`) passed; inspected hosted logs confirm **34 tests passed / 0 failed** and both mandatory governance assets verified. The matching pull-request run #74 (`52718946275`) was pending at the time of this addendum. This is still source/helper and CI evidence only; no live API, end-to-end workflow, or concurrent replay test has run. The original manual tally remains 14 PASS / 5 FAIL / 0 BLOCKED / 0 NOT_RUN; no source-review FAIL has been promoted to PASS.
-
-CI status correction: the matching PR #8 pull-request run #74 (`52718946275`) later completed successfully. Its inspected hosted logs confirm 34 tests passed / 0 failed and both mandatory governance assets verified. This adds a second trigger-context CI confirmation, not live API or end-to-end workflow evidence; the original 14 PASS / 5 FAIL manual tally remains unchanged.
-
-
-## PR #8 latest pagination-hardening addendum — 2026-12-30
-PR #8 advanced to `36a2f15dec9d1cdd898af1630cba1508bf62d301`. The Link-header parser now rejects malformed non-empty headers, validates every link-value before returning, and handles commas/semicolons inside quoted parameters and commas inside URI references. Added five regression cases covering malformed headers, malformed later links, quoted title separators, valid links without relations and commas inside URIs. Push run ID `52723830931` passed with **39/39 tests** and both mandatory governance assets verified. The matching PR run ID `52723836812` was still pending at the time of this addendum. This remains helper/source CI evidence only; no live GitHub API, end-to-end workflow, concurrency/replay or authenticated approver test has run. The original manual tally remains 14 PASS / 5 FAIL; no FAIL was promoted to PASS.
-
-CI status correction: PR #8 pull-request run ID `52723836812` subsequently completed successfully. Its inspected hosted logs confirm **39 tests passed / 0 failed** and both mandatory governance assets verified on the same candidate head as push run `52723830931`. This remains helper/source CI evidence only; the original 14 PASS / 5 FAIL manual source-review tally is unchanged.
-
-
-PR #8 CI re-verification — 2026-12-30: after moving the unittest entry point to the end of the file, latest head `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac` passed push run `52727390185` and PR run `52727397975`; inspected logs confirm **39/39 tests** and both mandatory governance assets on each. The manual source-review tally remains 14 PASS / 5 FAIL; no FAIL was promoted to PASS.
