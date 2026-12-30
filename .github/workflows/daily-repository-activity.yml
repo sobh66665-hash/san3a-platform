@@ -151,6 +151,36 @@ jobs:
               except Exception as exc:
                   return {"_error": str(exc)}
 
+          def collect_paginated(fetch_page, max_pages=10):
+              """Collect every page; fail closed if the source fails or the cap is reached."""
+              collected = []
+              for page in range(1, max_pages + 1):
+                  response = fetch_page(page)
+                  if not isinstance(response, tuple) or len(response) != 2:
+                      return {"_error": "invalid_page_response"}
+                  items, has_next = response
+                  if not isinstance(items, list):
+                      return {"_error": "page_payload_not_list"}
+                  collected.extend(items)
+                  if not has_next:
+                      return collected
+              return {"_error": "pagination_limit_exceeded"}
+
+          def api_paginated(path, max_pages=10):
+              def fetch_page(page):
+                  separator = "&" if "?" in path else "?"
+                  url = f"https://api.github.com/repos/{REPO}/{path}{separator}page={page}"
+                  req = urllib.request.Request(url, headers=HEADERS)
+                  with urllib.request.urlopen(req, timeout=20) as response:
+                      payload = json.load(response)
+                      link = response.headers.get("Link", "")
+                      has_next = bool(re.search(r'<[^>]+>;\\s*rel="next"', link))
+                      return payload, has_next
+              try:
+                  return collect_paginated(fetch_page, max_pages=max_pages)
+              except Exception as exc:
+                  return {"_error": str(exc)}
+
           def api_write(path, payload):
               req = urllib.request.Request(
                   f"https://api.github.com/repos/{REPO}/{path}",
@@ -276,7 +306,7 @@ jobs:
                           elif restricted_value != "not_required":
                               COO_DECISION_RESULT = "REJECTED: restricted actions cannot pass this planning gate; explicitly exclude them from scope or use a separate reserved approval process."
                           else:
-                              existing_comments = api(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
+                              existing_comments = api_paginated(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
                               existing = existing_comments if isinstance(existing_comments, list) else []
                               latest_receipt = latest_intake_receipt_status(existing) if isinstance(existing_comments, list) else None
                               prior_handover = any(
@@ -284,7 +314,7 @@ jobs:
                                   and "PLANNING HANDOVER CREATED:" in (item.get("body") or "")
                                   for item in existing
                               )
-                              existing_issues = api("issues?state=all&per_page=100")
+                              existing_issues = api_paginated("issues?state=all&per_page=100")
                               matching_handover = []
                               if isinstance(existing_issues, list):
                                   matching_handover = [
