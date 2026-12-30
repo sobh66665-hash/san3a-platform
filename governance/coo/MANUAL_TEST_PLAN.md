@@ -128,20 +128,21 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 
 ## 9. Reassessment against PR #8 candidate — 2026-12-30
 
-**Comparison source:** PR #8 head `27c3be24f2ef5113e42b3cae1f0f45d866e47320`, workflow patch and its current-head CI evidence. This is a source comparison only; the write-capable intake workflow was not executed end to end by the eight guard tests.
+**Comparison source:** PR #8 head `ba06982240ba5d982a943954a1e3b60d6c76e5f4`, workflow source, focused pure-helper tests, fail-closed structure checks, and current-head CI runs #71/#72. This is source/test evidence; the write-capable intake workflow was not executed end to end.
 
-| Earlier finding | PR #8 source change observed | Reassessment |
+| Earlier finding | PR #8 source and test evidence now observed | Reassessment |
 |---|---|---|
-| COO-MT-06 — repository OWNER was treated as business-role proof | Requester role is now UNVERIFIED for public issue events; COO decision commands require a configured `SAN3A_COO_APPROVER_LOGIN` match. | PARTIAL SOURCE REMEDIATION. Configuration equality is not independent identity proof or a complete business-role/authority service. Keep runtime/authority validation NOT_RUN. |
-| COO-MT-14 — replay could create duplicate handovers | Adds an event marker check before receipt creation and checks for an existing planning handover. | PARTIAL SOURCE REMEDIATION. No concurrent replay/race test, pagination-boundary test, or durable transactional idempotency proof is recorded. |
-| COO-MT-17 — negation regex escaping | Adds corrected phrase-negation matching and Arabic/English negative examples in the workflow's internal self-check list. | SOURCE CHANGE OBSERVED. The eight CI tests do not execute these phrase checks; require dedicated current-head tests and safe workflow evidence. |
-| COO-MT-18 — any historical READY receipt could authorize planning | Adds selection of the latest receipt authored by `github-actions[bot]` and requires its status to be READY. | PARTIAL SOURCE REMEDIATION. The lookup requests the latest 100 comments; behavior beyond that window and timestamp tie handling are not tested. |
-| COO-MT-19 — receipt-shaped user comment could be trusted | Receipt selection now filters for the controller bot author and the expected receipt heading. | SOURCE CHANGE OBSERVED. No end-to-end forged-comment workflow test has been executed. |
+| COO-MT-06 — repository OWNER was treated as business-role proof | Requester role remains explicitly UNVERIFIED for public issue events; COO commands require a configured `SAN3A_COO_APPROVER_LOGIN` match. Tests confirm an unset mapping and a nonmatching actor fail closed. | PARTIAL SOURCE REMEDIATION. Configuration equality is not independent identity proof or a complete business-role/authority service. |
+| COO-MT-14 — replay could create duplicate handovers | Adds bot-authored event-marker checks, existing-handover lookup, bounded pagination (up to 10 pages), and fail-closed behavior for lookup errors, malformed payloads and page-cap exhaustion. Five pagination boundary tests plus structural ordering checks are present. | PARTIAL SOURCE REMEDIATION. No concurrent replay/race test, transactional idempotency, or durable cross-run ledger is proven. |
+| COO-MT-17 — negation regex escaping | Adds corrected phrase-negation matching; focused tests cover Arabic and English negative and positive examples, including local negation scope. | SOURCE + PURE-HELPER TEST EVIDENCE. No live issue-event workflow execution is recorded. |
+| COO-MT-18 — any historical READY receipt could authorize planning | Adds selection of the latest authentic bot-authored receipt and tests that a newer restrictive receipt overrides an older READY receipt. Pagination now reads comment history beyond the first page when GitHub supplies a next link. | PARTIAL SOURCE REMEDIATION. No live API integration, timestamp-tie policy, or workflow-level stale-receipt test has been executed. |
+| COO-MT-19 — receipt-shaped user comment could be trusted | Receipt selection filters for `github-actions[bot]` and the expected receipt heading; tests reject forged user-authored and malformed receipts. | SOURCE + PURE-HELPER TEST EVIDENCE. No end-to-end forged-comment workflow test has been executed. |
 
 ### Updated evidence interpretation
 
-- The eight PR #8 CI tests exercise only the job-level event guard (schedule, workflow_dispatch, OWNER/MEMBER issue/comment cases, pull-request comment exclusion, and unknown event denial). They do not execute the intake receipt, COO decision, idempotency, negation, governance-reference or handover code paths.
-- Therefore, the original five FAIL findings are **not reclassified as PASS** by this source comparison. Their remediation status is partial/source-observed pending focused tests and safe workflow execution.
-- The current PR #8 CI evidence is bounded to its test file and mandatory governance-asset checks. It is not end-to-end intake validation and does not establish a durable audit ledger.
+- Latest PR #8 head `ba06982240ba5d982a943954a1e3b60d6c76e5f4` completed push run #71 and pull-request run #72 successfully. Both inspected logs report **32 tests passed / 0 failed** and both mandatory governance assets verified.
+- The 32 tests cover the job-level event guard, pure decision helpers (requester identity, COO approver match, governance/reference gates, Arabic/English negation, authentic/latest receipt selection), fail-closed source-order checks, pagination Link-header parsing and bounded pagination helper behavior.
+- Static inspection found and corrected a double-escaped Link-header regex that could miss GitHub's normal `rel="next"` relation. Regression tests now cover a header with `rel="next"` and a header without it.
+- These tests still do not call GitHub APIs, trigger the write-capable intake workflow, prove concurrent replay safety, or exercise an external queue, business identity provider, production application, database or paid service.
+- The original five FAIL findings are **not reclassified as PASS**. The evidence supports partial source remediation and focused helper tests only; authority/runtime gaps remain open.
 - No live issue, external queue, business identity provider, production application, database or paid service was changed or exercised during this reassessment.
-
