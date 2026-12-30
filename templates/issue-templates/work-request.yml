@@ -1,0 +1,76 @@
+name: Work request
+description: Capture a bounded request with scope, authority and acceptance evidence.
+title: "[Work] "
+labels: ["work-request"]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include credentials, customer records, private workspace URLs or restricted data in this issue. Submitting a request does not grant authority or approve external side effects; record the approved delegation source."
+  - type: input
+    id: project
+    attributes:
+      label: Project / repository
+      description: Exact owner/repository name.
+      placeholder: owner/repository
+    validations:
+      required: true
+  - type: textarea
+    id: desired_outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the observable result, not an assumed implementation.
+      placeholder: What should be true when this work is complete?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and exclusions
+      description: List in-scope work, explicit exclusions and dependencies.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Include positive, negative, boundary and recovery behavior where relevant.
+    validations:
+      required: true
+  - type: input
+    id: authority_source
+    attributes:
+      label: Delegation / decision source
+      description: Link or identify the approved decision and version; private references belong in an access-controlled system.
+  - type: dropdown
+    id: data_classification
+    attributes:
+      label: Data classification
+      options:
+        - Unknown
+        - Public
+        - Internal
+        - Confidential
+        - Restricted
+    validations:
+      required: true
+  - type: dropdown
+    id: external_side_effects
+    attributes:
+      label: External side effects
+      description: Include messages, payments, permission changes and other actions outside the repository.
+      options:
+        - None
+        - Yes - requires explicit authorization
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: cost_cap
+    attributes:
+      label: Approved cost / resource cap
+      description: State the cap and its source, or write UNAVAILABLE.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Baseline and evidence
+      description: Exact commit, environment, test output or source reference. Do not paste secrets or private data.
