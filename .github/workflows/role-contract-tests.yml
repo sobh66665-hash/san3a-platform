@@ -21,6 +21,10 @@ on:
         description: "JSON handoff packet; see ROLE_EXECUTION_SOPS.md for required fields"
         required: true
         type: string
+      pipeline_json:
+        description: "Optional end-to-end packet with intake, assignment, acknowledgement, qa_report and review objects"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -47,4 +51,24 @@ jobs:
           errors = validate_packet(role, packet)
           print(json.dumps(build_receipt(role, packet, errors), ensure_ascii=False, indent=2))
           sys.exit(1 if errors else 0)
+          PY
+      - name: Validate integrated first-four role lifecycle
+        if: github.event_name == 'workflow_dispatch' && inputs.pipeline_json != ''
+        env:
+          PIPELINE_JSON: ${{ inputs.pipeline_json }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          from governance.roles.operational_roles import run_first_four_pipeline
+          packet = json.loads(os.environ["PIPELINE_JSON"])
+          result = run_first_four_pipeline(
+              packet.get("intake"),
+              packet.get("assignment"),
+              packet.get("acknowledgement"),
+              packet.get("qa_report"),
+              packet.get("review"),
+              packet.get("active_assignments", []),
+          )
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          sys.exit(0 if result["status"] == "ACCEPTED" else 1)
           PY
