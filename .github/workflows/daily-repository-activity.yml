@@ -166,6 +166,10 @@ jobs:
                       return collected
               return {"_error": "pagination_limit_exceeded"}
 
+          def has_next_link(link_header):
+              """Recognize GitHub Link headers containing a next relation."""
+              return any(re.search(r\'\\brel="?next"?\\b\', part) for part in (link_header or "").split(","))
+
           def api_paginated(path, max_pages=10):
               def fetch_page(page):
                   separator = "&" if "?" in path else "?"
@@ -174,7 +178,7 @@ jobs:
                   with urllib.request.urlopen(req, timeout=20) as response:
                       payload = json.load(response)
                       link = response.headers.get("Link", "")
-                      has_next = bool(re.search(r'<[^>]+>;\\s*rel="next"', link))
+                      has_next = has_next_link(link)
                       return payload, has_next
               try:
                   return collect_paginated(fetch_page, max_pages=max_pages)
