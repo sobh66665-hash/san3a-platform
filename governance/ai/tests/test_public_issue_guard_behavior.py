@@ -98,6 +98,10 @@ class IntakePaginationTests(unittest.TestCase):
         check = HELPER_NAMESPACE["has_next_link"]
         self.assertFalse(check('<https://api.github.com/repos/o/r/issues?page=4>; title="last page"'))
 
+    def test_comma_inside_uri_reference_does_not_split_link_value(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertTrue(check('<https://api.github.com/repos/o/r/issues?filter=a,b>; rel="next"'))
+
     def test_collects_all_pages_in_order(self):
         pages = {1: ([{"id": 1}], True), 2: ([{"id": 2}], True), 3: ([{"id": 3}], False)}
         result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
