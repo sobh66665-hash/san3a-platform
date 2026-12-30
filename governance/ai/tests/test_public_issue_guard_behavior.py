@@ -76,6 +76,28 @@ class IntakePaginationTests(unittest.TestCase):
         check = HELPER_NAMESPACE["has_next_link"]
         self.assertTrue(check('<https://api.github.com/repos/o/r/issues?page=2>; rel="prev next"'))
 
+    def test_malformed_nonempty_link_header_fails_closed(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        with self.assertRaises(ValueError):
+            check("not-a-link")
+        with self.assertRaises(ValueError):
+            check('<https://api.github.com/repos/o/r/issues?page=2; rel="next"')
+
+    def test_malformed_later_link_is_not_hidden_by_earlier_next(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        header = '<https://api.github.com/repos/o/r/issues?page=2>; rel="next", malformed'
+        with self.assertRaises(ValueError):
+            check(header)
+
+    def test_quoted_title_commas_and_semicolons_do_not_split_link(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        header = '<https://api.github.com/repos/o/r/issues?page=1>; title="previous, page; old"; rel="prev", <https://api.github.com/repos/o/r/issues?page=2>; rel="next"'
+        self.assertTrue(check(header))
+
+    def test_valid_link_without_relation_is_not_a_next_page(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertFalse(check('<https://api.github.com/repos/o/r/issues?page=4>; title="last page"'))
+
     def test_collects_all_pages_in_order(self):
         pages = {1: ([{"id": 1}], True), 2: ([{"id": 2}], True), 3: ([{"id": 3}], False)}
         result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
