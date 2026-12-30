@@ -168,7 +168,7 @@ jobs:
 
           def has_next_link(link_header):
               """Recognize GitHub Link headers containing a next relation."""
-              return any(re.search(r'\\brel="?next"?\\b', part) for part in (link_header or "").split(","))
+              return any(re.search(r'\brel="?next"?\b', part) for part in (link_header or "").split(","))
 
           def api_paginated(path, max_pages=10):
               def fetch_page(page):
