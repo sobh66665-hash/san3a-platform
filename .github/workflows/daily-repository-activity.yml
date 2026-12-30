@@ -908,7 +908,7 @@ jobs:
               event_action = EVENT_PAYLOAD.get("action", "unknown")
               event_updated_at = ISSUE.get("updated_at", "unknown")
               receipt_marker = f"<!-- san3a-intake-receipt:{ISSUE_NUMBER}:{event_action}:{event_updated_at} -->"
-              existing_receipts = api(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
+              existing_receipts = api_paginated(f"issues/{ISSUE_NUMBER}/comments?sort=created&direction=desc&per_page=100")
               status_line = "\n".join([
                   f"**Intake status:** {intake_status}",
                   f"**Request ID:** {request_id}",
