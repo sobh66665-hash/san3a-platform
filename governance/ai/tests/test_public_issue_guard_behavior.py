@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import unittest
+import textwrap
 
 from governance.ai.coo_policy import GOVERNANCE_ENGINE_VERSION
 
@@ -302,3 +303,12 @@ class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class EmbeddedWorkflowSyntaxTests(unittest.TestCase):
+    def test_embedded_python_workflow_script_compiles(self):
+        lines = WORKFLOW.splitlines()
+        start = next(i for i, line in enumerate(lines) if line.strip() == "python3 - <<'PY'")
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
+        source = textwrap.dedent("\n".join(lines[start + 1:end]))
+        compile(source, "daily-repository-activity.yml", "exec")
+
