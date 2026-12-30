@@ -1,3 +1,5 @@
+import json
+from pathlib import Path
 import unittest
 from governance.roles.operational_roles import (
     validate_assignment, validate_executor_acknowledgement,
@@ -172,6 +174,16 @@ class IntegratedFirstFourPipelineTests(unittest.TestCase):
     def pipeline(self):
         return run_first_four_pipeline(self.packet(), self.assignment(),
                                       self.acknowledgement(), self.qa(), self.review())
+
+
+    def test_published_synthetic_json_fixture_passes(self):
+        fixture_path = Path(__file__).parent / "examples" / "first_four_pipeline_pass.json"
+        with fixture_path.open(encoding="utf-8") as handle:
+            packet = json.load(handle)
+        result = run_first_four_pipeline(
+            packet.get("intake"), packet.get("assignment"), packet.get("acknowledgement"),
+            packet.get("qa_report"), packet.get("review"), packet.get("active_assignments", []))
+        self.assertEqual(result["status"], "ACCEPTED")
 
     def test_complete_four_role_lifecycle_accepts(self):
         result = self.pipeline()
