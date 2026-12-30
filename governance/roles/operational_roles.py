@@ -4,9 +4,14 @@ These are deterministic local contracts, not a durable queue, GitHub API runtime
 independent human identity provider, or application-level QA service.
 """
 from __future__ import annotations
+import re
 
 ACTIVE_ASSIGNMENT_STATES = {"ASSIGNED", "ACKNOWLEDGED", "IN_PROGRESS", "SUBMITTED", "UNDER_REVIEW"}
 DISPATCH_AUTHORIZATION_STATES = {"EXECUTION_AUTHORIZED", "NOT_REQUIRED"}
+
+
+def is_immutable_commit_sha(value):
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-fA-F]{40}", value) is not None
 
 
 def validate_assignment(assignment, active_assignments=()):
@@ -25,6 +30,8 @@ def validate_assignment(assignment, active_assignments=()):
         errors.append("COST_CEILING_UNAVAILABLE_BLOCKS_DISPATCH")
     if assignment.get("baseline_ref") in (None, "", "mutable", "latest"):
         errors.append("IMMUTABLE_BASELINE_REQUIRED")
+    elif not is_immutable_commit_sha(assignment.get("baseline_ref")):
+        errors.append("IMMUTABLE_COMMIT_SHA_REQUIRED")
     if not isinstance(active_assignments, (list, tuple)):
         errors.append("ACTIVE_ASSIGNMENTS_MUST_BE_LIST")
         active_assignments = ()
@@ -90,6 +97,8 @@ def validate_qa_report(report):
         errors.append("AT_LEAST_ONE_TEST_CASE_REQUIRED")
     if report.get("tested_commit") in ("", "latest", "working-tree"):
         errors.append("FIXED_TESTED_VERSION_REQUIRED")
+    elif not is_immutable_commit_sha(report.get("tested_commit")):
+        errors.append("TESTED_COMMIT_SHA_REQUIRED")
     for key in ("test_cases", "executed_tests", "failed_tests", "skipped_tests"):
         value = report.get(key)
         if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
