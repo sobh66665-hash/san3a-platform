@@ -103,3 +103,7 @@ The initial role catalogue and reporting routes are documented here:
 - [Role contract GitHub Actions workflow](.github/workflows/role-contract-tests.yml)
 
 The role SOPs and deterministic contract runner validate required handoff inputs, outputs, routing and evidence fields. They do not instantiate 21 autonomous agents or perform specialist judgment. The workflow is read-only and validates role contracts; actual professional execution still requires an attributable operator/agent, authorized tools and evidence.
+
+
+## Email marketing requirements
+- [Email Marketing Operating System](docs/email-marketing/EMAIL_MARKETING_OPERATING_SYSTEM.md) — separate provider, contractor and customer email journeys, permission checks, approvals, suppression and measurement. Draft-only; no external sender is connected.
