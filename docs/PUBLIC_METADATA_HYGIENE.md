@@ -1,6 +1,6 @@
 # Public Metadata Hygiene
 
-Status: proposed repository-template guidance; apply before public release of any repository copy.
+Status: proposed repository-template guidance; apply before creating any separate repository copy.
 
 ## Commit author and committer email
 - Configure GitHub's email privacy setting to keep the account email private. The repository owner reported completing this setting for the relevant committing accounts on 2026-12-30; verify each account separately where multiple accounts are used.
