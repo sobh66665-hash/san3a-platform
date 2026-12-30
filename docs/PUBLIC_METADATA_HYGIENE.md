@@ -28,3 +28,5 @@ Status: proposed repository-template guidance; apply before creating any separat
 - [ ] A new commit confirms noreply author and committer metadata.
 - [ ] Public issue/PR descriptions and comments contain no private workspace URLs or internal identifiers.
 - [ ] Existing history exposure has been assessed; any history rewrite has explicit approval and a coordinated recovery plan.
+
+- Current CFO/Loqta review text was revised to avoid embedding internal app commit identifiers. Earlier PR-branch commits may still contain prior draft text; no history rewrite was performed.
