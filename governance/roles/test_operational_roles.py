@@ -2,6 +2,7 @@ import unittest
 from governance.roles.operational_roles import (
     validate_assignment, validate_executor_acknowledgement,
     validate_independent_review, validate_qa_report,
+    validate_intake_packet, run_first_four_pipeline,
 )
 
 
@@ -114,6 +115,111 @@ class QAManagerTests(unittest.TestCase):
         item = self.report()
         item["executed_tests"] = 2
         self.assertIn("TEST_COUNTS_DO_NOT_RECONCILE", validate_qa_report(item))
+
+
+class IntegratedFirstFourPipelineTests(unittest.TestCase):
+    def packet(self):
+        return {"work_id": "W-100", "request_id": "R-100", "source_ref": "issue:100",
+                "requester_id": "founder", "raw_request": "Review a documentation change",
+                "received_at": "2026-12-30T09:00:00Z", "governance_status": "PASS",
+                "duplicate_status": "CLEAR"}
+
+    def assignment(self):
+        return {"assignment_id": "A-100", "work_id": "W-100", "executor_id": "executor-1",
+                "reviewer_id": "reviewer-1", "scope": "documentation only",
+                "scope_key": "docs/readme", "acceptance_criteria": ["CI passes"],
+                "baseline_ref": "abc123", "cost_ceiling": 0,
+                "approval_status": "EXECUTION_AUTHORIZED", "authorization_ref": "decision-100",
+                "evidence_requirements": ["commit", "CI"], "status": "ASSIGNED",
+                "scope_hash": "sha256:100"}
+
+    def acknowledgement(self):
+        return {"assignment_id": "A-100", "executor_id": "executor-1",
+                "scope_hash": "sha256:100", "decision": "ACKNOWLEDGED",
+                "acknowledged_at": "2026-12-30T09:05:00Z"}
+
+    def qa(self):
+        return {"work_id": "W-100", "tested_commit": "abc123", "environment": "CI",
+                "acceptance_criteria": ["CI passes"], "test_cases": 4,
+                "executed_tests": 4, "failed_tests": 0, "skipped_tests": 0,
+                "defects": [], "untested_items": [], "recommendation": "PASS"}
+
+    def review(self):
+        return {"work_id": "W-100", "reviewer_id": "reviewer-1", "author_id": "author-1",
+                "executor_id": "executor-1", "review_scope": "diff and CI",
+                "acceptance_criteria": ["CI passes"], "evidence_refs": ["commit:abc123", "run:42"],
+                "conflict_declaration": "NO_CONFLICT", "findings": [], "recommendation": "PASS"}
+
+    def pipeline(self):
+        return run_first_four_pipeline(self.packet(), self.assignment(),
+                                      self.acknowledgement(), self.qa(), self.review())
+
+    def test_complete_four_role_lifecycle_accepts(self):
+        result = self.pipeline()
+        self.assertEqual(result["status"], "ACCEPTED")
+        self.assertEqual([x["stage"] for x in result["stages"]],
+                         ["INTAKE", "DISPATCH", "EXECUTOR_ACK", "QA",
+                          "INDEPENDENT_REVIEW", "CLOSEOUT"])
+
+    def test_intake_duplicate_blocks_before_dispatch(self):
+        packet = self.packet()
+        packet["duplicate_status"] = "POSSIBLE_DUPLICATE"
+        result = run_first_four_pipeline(packet, self.assignment(), self.acknowledgement(),
+                                         self.qa(), self.review())
+        self.assertEqual(result["stages"][-1]["stage"], "INTAKE")
+        self.assertEqual(result["status"], "BLOCKED")
+
+    def test_planning_only_blocks_dispatch(self):
+        assignment = self.assignment()
+        assignment["approval_status"] = "APPROVED_FOR_PLANNING"
+        result = run_first_four_pipeline(self.packet(), assignment, self.acknowledgement(),
+                                         self.qa(), self.review())
+        self.assertEqual(result["stages"][-1]["stage"], "DISPATCH")
+        self.assertIn("ASSIGNMENT_NOT_AUTHORIZED_FOR_DISPATCH",
+                      result["stages"][-1]["errors"])
+
+    def test_wrong_executor_acknowledgement_blocks_before_qa(self):
+        ack = {**self.acknowledgement(), "executor_id": "someone-else"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), ack,
+                                         self.qa(), self.review())
+        self.assertEqual(result["stages"][-1]["stage"], "EXECUTOR_ACK")
+
+    def test_qa_commit_must_match_assigned_baseline(self):
+        qa = {**self.qa(), "tested_commit": "different-commit"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         qa, self.review())
+        self.assertEqual(result["stages"][-1]["stage"], "QA")
+        self.assertIn("QA_COMMIT_DOES_NOT_MATCH_DISPATCH_BASELINE",
+                      result["stages"][-1]["errors"])
+
+    def test_qa_failure_prevents_independent_acceptance(self):
+        qa = {**self.qa(), "failed_tests": 1, "recommendation": "FAIL"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         qa, self.review())
+        self.assertEqual(result["stages"][-1]["stage"], "QA")
+        self.assertNotIn("INDEPENDENT_REVIEW", [x["stage"] for x in result["stages"]])
+
+    def test_reviewer_must_match_dispatch_assignment(self):
+        review = {**self.review(), "reviewer_id": "different-reviewer"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         self.qa(), review)
+        self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
+
+    def test_self_review_blocks_closeout(self):
+        review = {**self.review(), "reviewer_id": "executor-1"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         self.qa(), review)
+        self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
+        self.assertIn("REVIEWER_NOT_INDEPENDENT", result["stages"][-1]["errors"])
+
+    def test_active_overlap_blocks_dispatch(self):
+        active = {**self.assignment(), "assignment_id": "A-prior"}
+        result = run_first_four_pipeline(self.packet(), self.assignment(), self.acknowledgement(),
+                                         self.qa(), self.review(), [active])
+        self.assertEqual(result["stages"][-1]["stage"], "DISPATCH")
+        self.assertTrue(any(x.startswith("ACTIVE_ASSIGNMENT_OVERLAP")
+                            for x in result["stages"][-1]["errors"]))
+
 
 
 if __name__ == "__main__":
