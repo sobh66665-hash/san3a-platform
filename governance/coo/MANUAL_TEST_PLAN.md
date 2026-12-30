@@ -126,7 +126,7 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 6. Do not change governance files to APPROVED or merge either PR without the separate Founder approval required by the Council Charter.
 7. Do not describe the COO process as an autonomous runtime until missing enforcement and durable-ledger controls are implemented and verified.
 
-## 9. Reassessment against PR #8 candidate — 2026-12-30
+## 9. Reassessment against PR #8 candidate before merge — 2026-12-30
 
 **Comparison source:** PR #8 source and focused pure-helper tests, including fail-closed structure checks. The earlier snapshot at `ba06982240ba5d982a943954a1e3b60d6c76e5f4` and CI runs #71/#72 is historical and superseded by the current candidate and hosted evidence recorded below (current head `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac`; runs `52727390185` and `52727397975`). This remains source/test evidence; the write-capable intake workflow was not executed end to end.
 
@@ -146,3 +146,21 @@ A test protocol is not evidence that a test was executed. Keep planned, attempte
 - These remain source/helper and CI tests. They do not call the live GitHub API, trigger the write-capable intake workflow, prove concurrent replay safety, or exercise an external queue, business identity provider, production application, database or paid service.
 - The original manual source-review tally remains **14 PASS / 5 FAIL / 0 BLOCKED / 0 NOT_RUN**. No source-review FAIL has been promoted to PASS; authority/runtime gaps remain open.
 - No live issue, external queue, business identity provider, production application, database or paid service was changed or exercised during this reassessment.
+
+## 10. Post-merge reassessment — 2026-12-30
+
+**Current source:** `main` includes PR #8 at merge commit `b709776e2457004ff9742c0e2661aaa96e4deb87`; merged PR head `a48639b9fee9a5c6b29ebae1a71fd9e42dc7baac`.
+
+| Finding | Current status after merge | Evidence level | Residual limitation |
+|---|---|---|---|
+| COO-MT-06 — business-role / approver identity | PARTIALLY REMEDIATED | Source review + 39/39 CI tests | Configured login equality is not a business identity provider or full delegated-authority verification. |
+| COO-MT-14 — replay / duplicate handover | PARTIALLY REMEDIATED | Source review + pagination/helper tests | No durable transactional idempotency ledger or concurrent replay/race test. |
+| COO-MT-17 — Arabic/English negation | SOURCE-REMEDIATED | Pure-helper tests in 39/39 CI | Live issue-event workflow behavior NOT_RUN. |
+| COO-MT-18 — latest receipt status | SOURCE-REMEDIATED | Pure-helper tests in 39/39 CI | No live GitHub API integration or timestamp-tie policy test. |
+| COO-MT-19 — forged receipt | SOURCE-REMEDIATED | Pure-helper tests in 39/39 CI | No end-to-end forged-comment event test. |
+
+**Current evidence:** push run `52727390185` and pull-request run `52727397975` completed successfully with 39/39 tests on the exact merged head. The test suite validates source/helper behavior; it does not prove application behavior, live API integration, concurrency safety, business-role identity, or external queue delivery.
+
+**Disposition:** the five original FAIL entries remain in the historical 2026-12-29 source-review record. They are not silently converted to PASS. Their current residual status is shown above. No additional production, database, Auth/RLS, paid-service or Lovable action was performed.
+
+**Governance status:** this SOP and test plan remain drafts. The Founder authorized operational PR merges and `main` changes on 2026-12-30, but that does not change these documents to APPROVED or waive independent review where required.
