@@ -15,7 +15,7 @@ def validate_assignment(assignment, active_assignments=()):
         return ["ASSIGNMENT_MUST_BE_OBJECT"]
     required = ("assignment_id", "work_id", "executor_id", "reviewer_id", "scope",
                 "acceptance_criteria", "baseline_ref", "cost_ceiling", "approval_status",
-                "authorization_ref", "evidence_requirements", "status")
+                "authorization_ref", "evidence_requirements", "status", "scope_hash")
     errors.extend("MISSING_ASSIGNMENT:" + k for k in required if assignment.get(k) in (None, "", [], {}))
     if assignment.get("approval_status") not in DISPATCH_AUTHORIZATION_STATES:
         errors.append("ASSIGNMENT_NOT_AUTHORIZED_FOR_DISPATCH")
@@ -25,6 +25,9 @@ def validate_assignment(assignment, active_assignments=()):
         errors.append("COST_CEILING_UNAVAILABLE_BLOCKS_DISPATCH")
     if assignment.get("baseline_ref") in (None, "", "mutable", "latest"):
         errors.append("IMMUTABLE_BASELINE_REQUIRED")
+    if not isinstance(active_assignments, (list, tuple)):
+        errors.append("ACTIVE_ASSIGNMENTS_MUST_BE_LIST")
+        active_assignments = ()
     for prior in active_assignments or ():
         if not isinstance(prior, dict) or prior.get("status") not in ACTIVE_ASSIGNMENT_STATES:
             continue
@@ -81,11 +84,15 @@ def validate_qa_report(report):
                 "test_cases", "executed_tests", "failed_tests", "skipped_tests",
                 "defects", "untested_items", "recommendation")
     errors = ["MISSING_QA:" + k for k in required if report.get(k) is None]
+    if not isinstance(report.get("acceptance_criteria"), list) or not report.get("acceptance_criteria"):
+        errors.append("QA_ACCEPTANCE_CRITERIA_REQUIRED")
+    if not isinstance(report.get("test_cases"), int) or isinstance(report.get("test_cases"), bool) or report.get("test_cases", 0) < 1:
+        errors.append("AT_LEAST_ONE_TEST_CASE_REQUIRED")
     if report.get("tested_commit") in ("", "latest", "working-tree"):
         errors.append("FIXED_TESTED_VERSION_REQUIRED")
     for key in ("test_cases", "executed_tests", "failed_tests", "skipped_tests"):
         value = report.get(key)
-        if value is not None and (not isinstance(value, int) or value < 0):
+        if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
             errors.append("INVALID_COUNT:" + key)
     if all(isinstance(report.get(k), int) for k in ("test_cases", "executed_tests", "failed_tests", "skipped_tests")):
         if report["executed_tests"] + report["skipped_tests"] != report["test_cases"]:
