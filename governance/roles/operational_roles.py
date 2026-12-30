@@ -57,9 +57,11 @@ def validate_independent_review(review):
     if not isinstance(review, dict):
         return ["REVIEW_MUST_BE_OBJECT"]
     required = ("work_id", "reviewer_id", "author_id", "executor_id", "review_scope",
-                "acceptance_criteria", "evidence_refs", "conflict_declaration", "findings",
+                "acceptance_criteria", "evidence_refs", "conflict_declaration",
                 "recommendation")
     errors = ["MISSING_REVIEW:" + k for k in required if review.get(k) in (None, "", [], {})]
+    if not isinstance(review.get("findings"), list):
+        errors.append("REVIEW_FINDINGS_MUST_BE_LIST")
     reviewer = review.get("reviewer_id")
     if reviewer and reviewer in {review.get("author_id"), review.get("executor_id")}:
         errors.append("REVIEWER_NOT_INDEPENDENT")
