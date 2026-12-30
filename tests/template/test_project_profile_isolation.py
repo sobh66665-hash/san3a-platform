@@ -13,18 +13,19 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PROJECTS = ROOT / "projects"
+CORE = ROOT / "governance" / "core"
 
 PROFILES = {
     "loqta": PROJECTS / "LOQTA_MAIN_PROFILE.md",
     "san3a": PROJECTS / "SAN3A_PROJECT_PROFILE.md",
     "cfo": PROJECTS / "CFO_INSIGHTS_WEBSITE_PROFILE.md",
 }
-BRAND_TERMS = {
-    "loqta": ("san3a", "cfo insights"),
-    "san3a": ("loqta", "cfo insights"),
-    "cfo": ("loqta", "san3a"),
+EXPECTED_BRANDS = {
+    "loqta": "Loqta Main",
+    "san3a": "San3a",
+    "cfo": "CFO Insights Website",
 }
-REQUIRED_SECTIONS = (
+REQUIRED_HEADING_PREFIXES = (
     "## Purpose",
     "## Core user journeys",
     "## Project-specific controls",
@@ -46,31 +47,44 @@ class ProjectProfileIsolationTests(unittest.TestCase):
         for path in PROFILES.values():
             self.assertTrue(path.is_file(), f"Missing project profile: {path}")
 
-    def test_each_profile_is_explicitly_draft(self):
+    def test_each_profile_has_its_own_identity_and_is_draft(self):
         for name, content in self.contents.items():
             with self.subTest(profile=name):
+                self.assertIn(f"# {EXPECTED_BRANDS[name]} — Project Overlay", content)
                 self.assertRegex(content, r"(?im)^\*\*Status:\*\* Draft")
 
     def test_each_profile_has_required_governance_sections(self):
         for name, content in self.contents.items():
+            headings = tuple(
+                line.strip() for line in content.splitlines()
+                if line.startswith("## ")
+            )
             with self.subTest(profile=name):
-                for heading in REQUIRED_SECTIONS:
-                    self.assertIn(heading, content)
+                for prefix in REQUIRED_HEADING_PREFIXES:
+                    self.assertTrue(
+                        any(h.startswith(prefix) for h in headings),
+                        f"Missing heading beginning with {prefix!r}",
+                    )
 
-    def test_profiles_do_not_import_other_product_names(self):
-        for name, content in self.contents.items():
-            normalized = content.casefold()
-            with self.subTest(profile=name):
-                for term in BRAND_TERMS[name]:
-                    self.assertNotIn(term, normalized)
+    def test_product_specific_content_stays_in_its_overlay(self):
+        loqta = self.contents["loqta"].casefold()
+        san3a = self.contents["san3a"].casefold()
+        cfo = self.contents["cfo"].casefold()
+        for term in ("hourly cleaning", "childcare", "elderly care", "patient care"):
+            self.assertNotIn(term, loqta)
+            self.assertNotIn(term, cfo)
+        for term in ("surplus-food", "food trucks", "restaurant offers"):
+            self.assertNotIn(term, san3a)
+            self.assertNotIn(term, cfo)
 
-    def test_profiles_state_the_shared_core_boundary(self):
-        for name, content in self.contents.items():
-            with self.subTest(profile=name):
-                self.assertRegex(
-                    content,
-                    r"(?i)shared governance core must remain product-neutral",
-                )
+    def test_shared_core_contains_no_project_brand_names(self):
+        files = tuple(CORE.glob("*.md"))
+        self.assertTrue(files, "No shared-core documents found")
+        for path in files:
+            content = path.read_text(encoding="utf-8").casefold()
+            with self.subTest(file=path.name):
+                for term in ("loqta", "san3a", "cfo insights"):
+                    self.assertNotIn(term, content)
 
     def test_profiles_do_not_contain_common_secret_patterns(self):
         patterns = (
