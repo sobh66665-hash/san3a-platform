@@ -140,3 +140,7 @@ No PR is merged by this sequencing note, and PR #9 remains deliberately deferred
 
 ## PR discussion disclosure check — 2026-12-30
 Accessible conversation comments for PRs #7, #8, #11 and #15 were inspected; no Notion URLs, `collection://` references or UUID-shaped private workspace identifiers were found. The review-submission and inline-review-thread endpoints returned no records for those four PRs at the time checked. This does not cover repository Issues outside those PRs, all workflow logs, release artifacts, forks, caches or historical Git objects.
+
+
+## PR #8 latest-head addendum — 2026-12-30
+PR #8 advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. The Link-header helper now inspects only relation attributes after the URI delimiter, preventing a URL query containing `rel=next` from being mistaken for a next-page relation. Added tests for that false-positive case and a multi-token `rel="prev next"` attribute. Push run #73 (`52718941407`) succeeded with **34/34 tests** and both governance assets verified in inspected logs. Matching PR run #74 (`52718946275`) was pending at the time of this addendum. This remains source/helper CI evidence, not live API, end-to-end or concurrency proof. PR #7's manual tally remains 14 PASS / 5 FAIL; no FAIL was promoted to PASS.
