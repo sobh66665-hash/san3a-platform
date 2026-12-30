@@ -6,7 +6,7 @@
 ## Purpose and current scope
 Provide a clear website experience that helps users navigate CFO Insights content and understand the available website journeys. The current work scope is limited to reviewing and validating user journeys, navigation, responsive behavior, accessibility, loading states, empty states and error handling.
 
-Do not infer approval for new product modules, expanded professional workflows, portal functionality, or additional backend capabilities from this profile.
+Do not infer approval for new product modules, expanded professional workflows, expanded restricted workflows, or additional backend capabilities from this profile.
 
 ## Core user journeys to validate
 1. First visit: understand the site's purpose, audience and available next steps.
