@@ -167,18 +167,69 @@ jobs:
               return {"_error": "pagination_limit_exceeded"}
 
           def has_next_link(link_header):
-              """Recognize rel=next only in Link parameters, not in the URL itself."""
-              for part in (link_header or "").split(","):
-                  _, separator, parameters = part.partition(">")
-                  if not separator:
-                      continue
-                  for attribute in parameters.split(";"):
-                      key, equals, value = attribute.strip().partition("=")
-                      if equals and key.strip().lower() == "rel":
-                          relations = value.strip().strip('"').split()
+              """Parse GitHub Link relations; malformed non-empty headers fail closed."""
+              def split_quoted(value, separator):
+                  parts = []
+                  current = []
+                  in_quotes = False
+                  escaped = False
+                  for character in value:
+                      if escaped:
+                          current.append(character)
+                          escaped = False
+                          continue
+                      if character == "\\" and in_quotes:
+                          current.append(character)
+                          escaped = True
+                          continue
+                      if character == '"':
+                          in_quotes = not in_quotes
+                          current.append(character)
+                          continue
+                      if character == separator and not in_quotes:
+                          parts.append("".join(current))
+                          current = []
+                      else:
+                          current.append(character)
+                  if in_quotes or escaped:
+                      raise ValueError("malformed_link_header_quotes")
+                  parts.append("".join(current))
+                  return parts
+
+              header = (link_header or "").strip()
+              if not header:
+                  return False
+
+              has_next = False
+              for part in split_quoted(header, ","):
+                  part = part.strip()
+                  if not part.startswith("<"):
+                      raise ValueError("malformed_link_header_target")
+                  target, separator, parameters = part[1:].partition(">")
+                  if not separator or not target or "<" in parameters or ">" in parameters:
+                      raise ValueError("malformed_link_header_target")
+
+                  for attribute in split_quoted(parameters, ";"):
+                      attribute = attribute.strip()
+                      if not attribute:
+                          continue
+                      key, equals, value = attribute.partition("=")
+                      if not equals or not key.strip():
+                          raise ValueError("malformed_link_header_parameter")
+                      if key.strip().lower() == "rel":
+                          value = value.strip()
+                          if value.startswith('"'):
+                              if len(value) < 2 or not value.endswith('"'):
+                                  raise ValueError("malformed_link_header_relation")
+                              value = value[1:-1]
+                          elif '"' in value:
+                              raise ValueError("malformed_link_header_relation")
+                          relations = [relation.lower() for relation in value.split()]
+                          if not relations:
+                              raise ValueError("malformed_link_header_relation")
                           if "next" in relations:
-                              return True
-              return False
+                              has_next = True
+              return has_next
 
           def api_paginated(path, max_pages=10):
               def fetch_page(page):
