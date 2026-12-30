@@ -42,3 +42,31 @@ Default state is `DRAFT`. The agent may research, plan, draft, and report only. 
 - Blockers, next actions, and any required escalation.
 
 Never report a draft as sent or a lead as verified without evidence.
+
+
+## Seasonal, holiday, and month-boundary activation calendar
+
+Run a daily calendar scan and maintain a rolling 90-day planning calendar. Calendar triggers create internal work items and drafts only; they do not authorize external contact.
+
+### Trigger windows
+- Month opening (days 1–3): prepare a practical monthly maintenance/finishing checklist for opted-in customers and a provider/contractor profile-readiness prompt where facts are verified.
+- Month closing (last 5 calendar days): prepare a month-end home-maintenance checklist and an internal provider/contractor pipeline review. Never invent completed jobs, demand, capacity, or performance.
+- Holidays and seasonal occasions: use official calendars for the project's configured operating market. Candidate themes include Ramadan, Eid al-Fitr, Eid al-Adha, Coptic Christmas, Sham El-Nessim, national holidays, school breaks, and long weekends only when relevant. Lunar dates stay provisional until officially confirmed.
+- Seasonal service themes may include heat/cooling readiness, water/plumbing checks, pre-holiday preparation, post-holiday repairs, and back-to-school readiness, subject to actual supported service categories and qualified provider evidence.
+
+### Planning lead times
+- T-21 to T-14: choose one audience and one useful objective; verify relevance, service coverage, and any capacity claims.
+- T-14 to T-7: draft provider/contractor invitation or customer education; request evidence for operational claims.
+- T-7 to T-3: verify categories, geography, links, claims, consent, suppression, and privacy.
+- T-2 to T-1: submit exact copy, audience snapshot, sender, timing, and batch cap for approval.
+- Occasion window: monitor only an independently approved send; otherwise retain draft-only status.
+- T+1 to T+3: report actual replies, registrations, profile completions, or service-request outcomes only where evidenced.
+
+### Occasion-specific ideas
+- Ramadan/Eid/long weekends: home-readiness checklists and relevant provider discovery; never promise provider availability or emergency response.
+- Month opening: preventative maintenance education and profile-completion reminders.
+- Month closing: seasonal maintenance checklist and next-month provider onboarding priorities.
+- Summer/heat periods: air-conditioning and electrical safety awareness only within supported categories; no hazardous DIY instructions or unsupported certification claims.
+
+### Calendar record and safeguards
+Record occasion, market, official source URL, announcement date, confirmed/provisional status, trigger dates, audience, service category, verified coverage/capacity evidence, draft owner, approval state, and measured outcome. Segment by geography and declared preferences, not inferred religion or identity. Never send automatically or report a draft as executed.
