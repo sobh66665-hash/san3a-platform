@@ -116,3 +116,9 @@ The comprehensive test begins only after:
 
 No PR is merged by this sequencing note, and PR #9 remains deliberately deferred.
 
+
+
+## Public metadata remediation — 2026-12-30
+- Removed internal Notion page URLs and identifiers from PR #7's public description; rechecked the updated description and found no remaining Notion URLs.
+- Added `docs/PUBLIC_METADATA_HYGIENE.md` in commit `06a3860bbbd0cc4ecd2fdd6e1b80c8c649d41196`, covering GitHub noreply email configuration, local/automation Git identity, public discussion hygiene and existing-history limitations.
+- Three distinct author/committer email values remain in the existing public default-branch commit history. Future commits can use noreply metadata; retroactive removal would require a separately approved coordinated history rewrite. No rewrite was performed.
