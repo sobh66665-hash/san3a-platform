@@ -23,7 +23,7 @@ Primary user groups:
 2. Browse/search and offer detail: supplier identity, contents, quantity, price, pickup window, restrictions and availability.
 3. Order placement, payment/confirmation state, cancellation/refund handling and support escalation.
 4. Supplier onboarding, verification, subscription state, offer creation/editing, stock depletion and order fulfilment.
-5. Optional dine-in reservation flow only where explicitly enabled for an eligible offer, with clear fixed-time and non-refundable terms before confirmation.
+5. Optional dine-in reservation flow only where explicitly enabled for an eligible offer, with a fixed time, online payment and clearly disclosed non-refundable terms before confirmation. This is a target journey, not evidence that the payment flow is implemented.
 6. Notifications for relevant offers, new suppliers and category additions, with preference and opt-out controls.
 7. Ambassador attribution and commission reporting, with auditable eligibility and replacement rules.
 8. Admin/support review, dispute handling and traceable changes.
