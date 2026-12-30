@@ -5,6 +5,7 @@ This directory contains product-neutral governance guidance. It defines how evid
 ## Current documents
 - [Operating boundaries](OPERATING_BOUNDARIES.md)
 - [Evidence and task states](EVIDENCE_STATES.md)
+- [Data classification](DATA_CLASSIFICATION.md)
 - [Independent review requirements](INDEPENDENT_REVIEW.md)
 
 ## Copy rules
