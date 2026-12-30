@@ -13,7 +13,7 @@
 ## Work performed
 | Work item | Status | Owner | Exact commit / artifact | Evidence |
 |---|---|---|---|---|
-| [Task] | COMPLETED / ATTEMPTED / PROPOSED / BLOCKED / NOT_RUN / UNAVAILABLE | [Role] | [SHA / URL] | [Log / test / screenshot] |
+| [Task] | COMPLETED / ATTEMPTED / PROPOSED / BLOCKED / NOT_RUN / UNAVAILABLE / REJECTED | [Role] | [SHA / URL] | [Log / test / screenshot] |
 
 ## Verification
 | Check | Method | Result | Evidence | Limitations |
