@@ -13,7 +13,7 @@ class DispatcherTests(unittest.TestCase):
         return {
             "assignment_id": "A-1", "work_id": "W-1", "executor_id": "exec-1",
             "reviewer_id": "review-1", "scope": "docs only", "scope_key": "docs/readme",
-            "acceptance_criteria": ["tests pass"], "baseline_ref": "abc123",
+            "acceptance_criteria": ["tests pass"], "baseline_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
             "cost_ceiling": 0, "approval_status": "EXECUTION_AUTHORIZED",
             "authorization_ref": "decision-1", "evidence_requirements": ["commit", "tests"],
             "status": "ASSIGNED", "scope_hash": "sha256:abc",
@@ -45,6 +45,12 @@ class DispatcherTests(unittest.TestCase):
         errors = validate_assignment(self.assignment(), [prior])
         self.assertIn("ACTIVE_ASSIGNMENT_OVERLAP:A-old", errors)
 
+
+
+    def test_mutable_branch_name_is_not_an_immutable_baseline(self):
+        item = self.assignment()
+        item["baseline_ref"] = "main"
+        self.assertIn("IMMUTABLE_COMMIT_SHA_REQUIRED", validate_assignment(item))
 
     def test_assignment_requires_scope_hash_and_valid_active_registry(self):
         item = self.assignment()
@@ -98,7 +104,7 @@ class IndependentReviewerTests(unittest.TestCase):
 
 class QAManagerTests(unittest.TestCase):
     def report(self):
-        return {"work_id": "W-1", "tested_commit": "abc123", "environment": "CI",
+        return {"work_id": "W-1", "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "environment": "CI",
                 "acceptance_criteria": ["all tests pass"], "test_cases": 3,
                 "executed_tests": 3, "failed_tests": 0, "skipped_tests": 0,
                 "defects": [], "untested_items": [], "recommendation": "PASS"}
@@ -121,6 +127,12 @@ class QAManagerTests(unittest.TestCase):
         item["tested_commit"] = "latest"
         self.assertIn("FIXED_TESTED_VERSION_REQUIRED", validate_qa_report(item))
 
+
+
+    def test_non_sha_tested_version_rejected(self):
+        item = self.report()
+        item["tested_commit"] = "feature-branch"
+        self.assertIn("TESTED_COMMIT_SHA_REQUIRED", validate_qa_report(item))
 
     def test_zero_tests_cannot_produce_qa_pass(self):
         item = self.report()
@@ -149,7 +161,7 @@ class IntegratedFirstFourPipelineTests(unittest.TestCase):
         return {"assignment_id": "A-100", "work_id": "W-100", "executor_id": "executor-1",
                 "reviewer_id": "reviewer-1", "scope": "documentation only",
                 "scope_key": "docs/readme", "acceptance_criteria": ["CI passes"],
-                "baseline_ref": "abc123", "cost_ceiling": 0,
+                "baseline_ref": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "cost_ceiling": 0,
                 "approval_status": "EXECUTION_AUTHORIZED", "authorization_ref": "decision-100",
                 "evidence_requirements": ["commit", "CI"], "status": "ASSIGNED",
                 "scope_hash": "sha256:100"}
@@ -160,7 +172,7 @@ class IntegratedFirstFourPipelineTests(unittest.TestCase):
                 "acknowledged_at": "2026-12-30T09:05:00Z"}
 
     def qa(self):
-        return {"work_id": "W-100", "tested_commit": "abc123", "environment": "CI",
+        return {"work_id": "W-100", "tested_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "environment": "CI",
                 "acceptance_criteria": ["CI passes"], "test_cases": 4,
                 "executed_tests": 4, "failed_tests": 0, "skipped_tests": 0,
                 "defects": [], "untested_items": [], "recommendation": "PASS"}
