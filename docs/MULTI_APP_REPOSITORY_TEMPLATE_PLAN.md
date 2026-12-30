@@ -144,3 +144,7 @@ Accessible conversation comments for PRs #7, #8, #11 and #15 were inspected; no 
 
 ## PR #8 latest-head addendum — 2026-12-30
 PR #8 advanced to `a66e031df69c68b1eded8716aaeb7ee1bc30babe`. The Link-header helper now inspects only relation attributes after the URI delimiter, preventing a URL query containing `rel=next` from being mistaken for a next-page relation. Added tests for that false-positive case and a multi-token `rel="prev next"` attribute. Push run #73 (`52718941407`) succeeded with **34/34 tests** and both governance assets verified in inspected logs. Matching PR run #74 (`52718946275`) was pending at the time of this addendum. This remains source/helper CI evidence, not live API, end-to-end or concurrency proof. PR #7's manual tally remains 14 PASS / 5 FAIL; no FAIL was promoted to PASS.
+
+
+## Historical-reference exposure limitation — 2026-12-30
+The PR #7 redactions update current branch files and PR descriptions only. Earlier public commits that introduced the private workspace references remain reachable in Git history; no history rewrite or force-push was performed. The existing author/committer email values also remain in historical commit metadata. Any history cleanup requires a separately approved, coordinated migration with collaborator/fork impact assessment. Until then, current-file redaction must not be described as complete historical removal.
