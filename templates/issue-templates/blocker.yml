@@ -5,7 +5,7 @@ labels: ["blocker"]
 body:
   - type: markdown
     attributes:
-      value: "Record only verified facts. Do not include credentials, personal records or private workspace URLs."
+      value: "Record only verified facts. Do not include credentials, personal records or private workspace URLs. This form records a blocker; it does not authorize a workaround or bypass."
   - type: input
     id: project
     attributes:
