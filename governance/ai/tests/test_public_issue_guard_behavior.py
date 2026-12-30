@@ -71,7 +71,7 @@ def extract_workflow_python():
     lines = WORKFLOW.splitlines()
     start = next(i for i, line in enumerate(lines) if "python3 - <<'PY'" in line) + 1
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == "PY")
-    return textwrap.dedent("\\n".join(lines[start:end]))
+    return textwrap.dedent("\n".join(lines[start:end]))
 
 
 WORKFLOW_PYTHON = extract_workflow_python()
@@ -102,7 +102,7 @@ def bot_receipt(status, created_at="2026-12-30T09:00:00Z"):
     return {
         "user": {"login": "github-actions[bot]"},
         "created_at": created_at,
-        "body": "San3a Intake Controller — automatic receipt\\n"
+        "body": "San3a Intake Controller — automatic receipt\n"
                 f"**Intake status:** {status}",
     }
 
@@ -203,10 +203,8 @@ class IntakeDecisionHelperTests(unittest.TestCase):
 
 class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
     def test_receipt_lookup_failure_blocks_receipt_creation(self):
-        self.assertRegex(
-            WORKFLOW_PYTHON,
-            r'if not isinstance\\(existing_receipts, list\\):\\s+print\\("INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed."\\)',
-        )
+        self.assertIn('if not isinstance(existing_receipts, list):', WORKFLOW_PYTHON)
+        self.assertIn('INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed.', WORKFLOW_PYTHON)
 
     def test_duplicate_receipt_marker_is_checked_before_comment_write(self):
         marker_check = WORKFLOW_PYTHON.index("elif has_bot_receipt_marker(existing_receipts, receipt_marker):")
