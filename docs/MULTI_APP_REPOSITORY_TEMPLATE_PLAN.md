@@ -33,6 +33,7 @@ This branch is a documentation/template foundation only. It does not authorize m
 - **Project configuration:** a generic project-profile template plus three draft examples.
 - **Repository documentation:** a generic root README template at `templates/ROOT_README_TEMPLATE.md` and draft issue forms for work requests, blockers and incidents under `templates/issue-templates/`.
 - **Issue-form validation:** all three YAML forms parse and pass basic field-shape checks; their field IDs are unique (9 work-request fields, 7 blocker fields and 8 incident fields). They remain inactive examples until copied into a reviewed project repository.
+- **Documentation links:** 11 relative links across six README files were checked against the branch and all resolved to existing files.
 
 The shared documents are guidance, not runtime authorization. They do not authenticate identities, grant permissions, implement workflows or provide a durable audit service.
 
