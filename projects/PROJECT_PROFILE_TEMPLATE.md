@@ -62,14 +62,16 @@ Never copy secrets, environment variables, live data, service accounts or integr
 Do not report a metric as measured when the source is unavailable or the event is not instrumented.
 
 ## 9. Acceptance and evidence
-Every completed task must identify the exact commit/build, environment, test method, result and evidence location. Use only:
+Every task must identify the exact commit/build, environment, test method, result and evidence location. Use the shared work statuses only:
 - COMPLETED
 - ATTEMPTED
 - PROPOSED
 - BLOCKED
-- UNVERIFIED
 - NOT_RUN
 - UNAVAILABLE
+- REJECTED
+
+Use FACT, ASSUMPTION, HYPOTHESIS, RECOMMENDATION and DECISION for evidence classification; do not use UNVERIFIED as a work status.
 
 ## 10. Approval and change history
 | Date (UTC) | Change | Decision owner | Evidence / decision reference |
