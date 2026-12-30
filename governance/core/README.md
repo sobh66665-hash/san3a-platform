@@ -11,7 +11,7 @@ This directory contains product-neutral governance guidance. It defines how evid
 ## Copy rules
 - Copy these documents unchanged into a new project repository unless a versioned change is approved.
 - Put product-specific roles, workflows, data classifications, systems, costs and authority mappings in that project's overlay.
-- Do not copy San3a implementation details, project IDs, customer data, credentials or operational history into another product.
+- Do not copy project-specific implementation details, project IDs, customer data, credentials or operational history into another product.
 - Keep the exact source commit and copied file list in the new repository's bootstrap record.
 
 These documents are guidance, not an approval to merge, deploy, access data or perform external side effects.
