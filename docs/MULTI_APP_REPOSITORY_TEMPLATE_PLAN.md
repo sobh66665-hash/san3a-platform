@@ -95,7 +95,7 @@ Do not copy San3a-specific role procedures, intake rules, issue identifiers, bra
 
 ## Decision record
 
-Status: DRAFT — implementation plan only.
+Status: DRAFT — implementation plan, reusable project-profile template, and three draft project overlays only. The shared governance core and clean repository template have not yet been implemented or validated.
 
 No existing PR is approved for merge by this document. No repository copy has been created. No default-branch or production-system change is authorized by this plan.
 
