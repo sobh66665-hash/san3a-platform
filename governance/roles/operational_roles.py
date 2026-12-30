@@ -102,3 +102,72 @@ def validate_qa_report(report):
     if report.get("recommendation") not in {"PASS", "FAIL", "PARTIAL"}:
         errors.append("INVALID_QA_RECOMMENDATION")
     return errors
+
+
+def validate_intake_packet(packet):
+    if not isinstance(packet, dict):
+        return ["INTAKE_PACKET_MUST_BE_OBJECT"]
+    required = ("work_id", "request_id", "source_ref", "requester_id", "raw_request",
+                "received_at", "governance_status", "duplicate_status")
+    errors = ["MISSING_INTAKE:" + key for key in required
+              if packet.get(key) in (None, "", [], {})]
+    if packet.get("source_ref") in ("unknown", "mutable", "latest"):
+        errors.append("IMMUTABLE_SOURCE_REFERENCE_REQUIRED")
+    if packet.get("governance_status") not in {"PASS", "NOT_REQUIRED"}:
+        errors.append("GOVERNANCE_GATE_NOT_PASSED")
+    if packet.get("duplicate_status") != "CLEAR":
+        errors.append("DUPLICATE_CHECK_NOT_CLEAR")
+    return errors
+
+
+def run_first_four_pipeline(intake, assignment, acknowledgement, qa_report, review,
+                             active_assignments=()):
+    """Run a deterministic, side-effect-free end-to-end contract simulation."""
+    stages = []
+
+    def stop(stage, errors):
+        stages.append({"stage": stage, "status": "BLOCKED", "errors": errors})
+        return {"status": "BLOCKED", "stages": stages}
+
+    intake_errors = validate_intake_packet(intake)
+    if intake_errors:
+        return stop("INTAKE", intake_errors)
+    stages.append({"stage": "INTAKE", "status": "ACCEPTED", "errors": []})
+
+    if assignment.get("work_id") != intake.get("work_id"):
+        return stop("DISPATCH", ["WORK_ID_MISMATCH_INTAKE_ASSIGNMENT"])
+    dispatch_errors = validate_assignment(assignment, active_assignments)
+    if dispatch_errors:
+        return stop("DISPATCH", dispatch_errors)
+    stages.append({"stage": "DISPATCH", "status": "ASSIGNED", "errors": []})
+
+    ack_errors = validate_executor_acknowledgement(assignment, acknowledgement)
+    if ack_errors:
+        return stop("EXECUTOR_ACK", ack_errors)
+    stages.append({"stage": "EXECUTOR_ACK", "status": "ACKNOWLEDGED", "errors": []})
+
+    if qa_report.get("work_id") != intake.get("work_id"):
+        return stop("QA", ["WORK_ID_MISMATCH_INTAKE_QA"])
+    if qa_report.get("tested_commit") != assignment.get("baseline_ref"):
+        return stop("QA", ["QA_COMMIT_DOES_NOT_MATCH_DISPATCH_BASELINE"])
+    qa_errors = validate_qa_report(qa_report)
+    if qa_errors:
+        return stop("QA", qa_errors)
+    if qa_report.get("recommendation") != "PASS":
+        return stop("QA", ["QA_DID_NOT_PASS"])
+    stages.append({"stage": "QA", "status": "PASS", "errors": []})
+
+    if review.get("work_id") != intake.get("work_id"):
+        return stop("INDEPENDENT_REVIEW", ["WORK_ID_MISMATCH_INTAKE_REVIEW"])
+    if review.get("reviewer_id") != assignment.get("reviewer_id"):
+        return stop("INDEPENDENT_REVIEW", ["REVIEWER_DOES_NOT_MATCH_DISPATCH_ASSIGNMENT"])
+    if review.get("executor_id") != assignment.get("executor_id"):
+        return stop("INDEPENDENT_REVIEW", ["EXECUTOR_DOES_NOT_MATCH_DISPATCH_ASSIGNMENT"])
+    review_errors = validate_independent_review(review)
+    if review_errors:
+        return stop("INDEPENDENT_REVIEW", review_errors)
+    if review.get("recommendation") != "PASS":
+        return stop("INDEPENDENT_REVIEW", ["INDEPENDENT_REVIEW_DID_NOT_PASS"])
+    stages.append({"stage": "INDEPENDENT_REVIEW", "status": "PASS", "errors": []})
+    stages.append({"stage": "CLOSEOUT", "status": "ACCEPTED", "errors": []})
+    return {"status": "ACCEPTED", "stages": stages}
