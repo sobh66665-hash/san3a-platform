@@ -115,6 +115,8 @@ Run the first-four lifecycle validator locally from Python:
 
 The function accepts five structured objects: `intake`, `assignment`, `acknowledgement`, `qa_report`, and `review`, plus an optional list of active assignments. It returns stage-by-stage ACCEPTED/BLOCKED evidence and stops at the first failed gate. It is deterministic and side-effect-free; it does not create GitHub issues, assign real operators, reserve a persistent lock, execute application changes or authenticate an independent human reviewer.
 
+A complete synthetic example packet is stored at `governance/roles/examples/first_four_pipeline_pass.json`. It is test data only and must never be treated as an actual approval, assignment or evidence record.
+
 GitHub Actions manual validation:
 1. Open Actions → San3a Role Contract Tests → Run workflow.
 2. Select any valid role ID and provide the ordinary role packet JSON.
