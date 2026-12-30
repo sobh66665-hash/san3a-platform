@@ -43,6 +43,14 @@ class DispatcherTests(unittest.TestCase):
         errors = validate_assignment(self.assignment(), [prior])
         self.assertIn("ACTIVE_ASSIGNMENT_OVERLAP:A-old", errors)
 
+
+    def test_assignment_requires_scope_hash_and_valid_active_registry(self):
+        item = self.assignment()
+        item.pop("scope_hash")
+        errors = validate_assignment(item, "not-a-registry")
+        self.assertIn("MISSING_ASSIGNMENT:scope_hash", errors)
+        self.assertIn("ACTIVE_ASSIGNMENTS_MUST_BE_LIST", errors)
+
     def test_closed_assignment_does_not_block_new_work(self):
         prior = {**self.assignment(), "assignment_id": "A-old", "status": "CLOSED"}
         self.assertEqual(validate_assignment(self.assignment(), [prior]), [])
@@ -110,6 +118,17 @@ class QAManagerTests(unittest.TestCase):
         item = self.report()
         item["tested_commit"] = "latest"
         self.assertIn("FIXED_TESTED_VERSION_REQUIRED", validate_qa_report(item))
+
+
+    def test_zero_tests_cannot_produce_qa_pass(self):
+        item = self.report()
+        item.update({"test_cases": 0, "executed_tests": 0})
+        self.assertIn("AT_LEAST_ONE_TEST_CASE_REQUIRED", validate_qa_report(item))
+
+    def test_empty_acceptance_criteria_rejected(self):
+        item = self.report()
+        item["acceptance_criteria"] = []
+        self.assertIn("QA_ACCEPTANCE_CRITERIA_REQUIRED", validate_qa_report(item))
 
     def test_test_counts_must_reconcile(self):
         item = self.report()
