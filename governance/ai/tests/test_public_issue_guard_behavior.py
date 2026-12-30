@@ -1,6 +1,9 @@
 from pathlib import Path
 import re
 import unittest
+import textwrap
+
+from governance.ai.coo_policy import GOVERNANCE_ENGINE_VERSION
 
 # Exercise the exact job-level GitHub Actions guard from the production workflow.
 WORKFLOW = Path(".github/workflows/daily-repository-activity.yml").read_text(encoding="utf-8")
@@ -14,17 +17,21 @@ def extract_guard():
     return " ".join(line.strip() for line in lines[guard + 1:runner] if line.strip())
 
 
-def evaluate_guard(event_name, issue_association="", comment_association="", is_pull_request=False):
+def evaluate_guard(event_name, issue_association="", comment_association="", comment_login="", configured_coo_login="", is_pull_request=False):
     expression = extract_guard()
     context = {
         "event_name": event_name,
         "issue_association": issue_association,
         "comment_association": comment_association,
+        "comment_login": comment_login,
+        "configured_coo_login": configured_coo_login,
         "is_pull_request": is_pull_request,
     }
     expression = expression.replace("github.event_name", "event_name")
     expression = expression.replace("github.event.issue.author_association", "issue_association")
     expression = expression.replace("github.event.comment.author_association", "comment_association")
+    expression = expression.replace("github.event.comment.user.login", "comment_login")
+    expression = expression.replace("vars.SAN3A_COO_APPROVER_LOGIN", "configured_coo_login")
     expression = expression.replace("github.event.issue.pull_request", "is_pull_request")
     expression = expression.replace("||", " or ").replace("&&", " and ")
     expression = re.sub(r"\bnull\b", "False", expression)
@@ -45,14 +52,33 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
     def test_non_owner_issue_is_blocked(self):
         self.assertFalse(evaluate_guard("issues", issue_association="MEMBER"))
 
-    def test_owner_comment_on_regular_issue_is_allowed(self):
-        self.assertTrue(evaluate_guard("issue_comment", comment_association="OWNER"))
+    def test_configured_coo_collaborator_comment_on_regular_issue_is_allowed(self):
+        self.assertTrue(evaluate_guard(
+            "issue_comment", comment_association="COLLABORATOR",
+            comment_login="sobhyinternalaudit-png",
+            configured_coo_login="sobhyinternalaudit-png",
+        ))
 
-    def test_non_owner_comment_is_blocked(self):
-        self.assertFalse(evaluate_guard("issue_comment", comment_association="MEMBER"))
+    def test_unconfigured_member_comment_is_blocked(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_association="MEMBER",
+            comment_login="random-user",
+            configured_coo_login="sobhyinternalaudit-png",
+        ))
 
-    def test_owner_comment_on_pull_request_is_blocked(self):
-        self.assertFalse(evaluate_guard("issue_comment", comment_association="OWNER", is_pull_request=True))
+    def test_configured_coo_comment_on_pull_request_is_blocked(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_association="COLLABORATOR",
+            comment_login="sobhyinternalaudit-png",
+            configured_coo_login="sobhyinternalaudit-png",
+            is_pull_request=True,
+        ))
+
+    def test_missing_coo_configuration_blocks_issue_comment(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_login="sobhyinternalaudit-png",
+            configured_coo_login="",
+        ))
 
     def test_unknown_event_is_blocked(self):
         self.assertFalse(evaluate_guard("push"))
@@ -160,7 +186,7 @@ APPROVED_IDS_NODE = next(
     if isinstance(node, ast.Assign)
     and any(isinstance(target, ast.Name) and target.id == "APPROVED_REFERENCE_IDS" for target in node.targets)
 )
-HELPER_NAMESPACE = {"re": re}
+HELPER_NAMESPACE = {"re": re, "GOVERNANCE_ENGINE_VERSION": GOVERNANCE_ENGINE_VERSION}
 exec(compile(ast.Module(body=[APPROVED_IDS_NODE, *HELPER_NODES], type_ignores=[]),
              "daily-repository-activity.yml", "exec"), HELPER_NAMESPACE)
 
@@ -213,7 +239,7 @@ class IntakeDecisionHelperTests(unittest.TestCase):
     def test_governance_gate_requires_verified_assets_and_evidence(self):
         check = HELPER_NAMESPACE["mandatory_governance_gate"]
         fields = {
-            "governance_version": "1.0.0",
+            "governance_version": GOVERNANCE_ENGINE_VERSION,
             "governance_review": "PASS",
             "governance_evidence": "policy section 5",
         }
@@ -300,3 +326,12 @@ class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+class EmbeddedWorkflowSyntaxTests(unittest.TestCase):
+    def test_embedded_python_workflow_script_compiles(self):
+        lines = WORKFLOW.splitlines()
+        start = next(i for i, line in enumerate(lines) if line.strip() == "python3 - <<'PY'")
+        end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "PY")
+        source = textwrap.dedent("\n".join(lines[start + 1:end]))
+        compile(source, "daily-repository-activity.yml", "exec")
+
