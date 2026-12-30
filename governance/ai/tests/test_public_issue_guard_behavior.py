@@ -68,6 +68,14 @@ class IntakePaginationTests(unittest.TestCase):
         self.assertFalse(check('<https://api.github.com/repos/o/r/issues?page=4>; rel="last"'))
         self.assertFalse(check(""))
 
+    def test_url_query_text_cannot_masquerade_as_next_relation(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertFalse(check('<https://api.github.com/repos/o/r/issues?filter=rel=next>; rel="last"'))
+
+    def test_multi_token_relation_attribute_detects_next(self):
+        check = HELPER_NAMESPACE["has_next_link"]
+        self.assertTrue(check('<https://api.github.com/repos/o/r/issues?page=2>; rel="prev next"'))
+
     def test_collects_all_pages_in_order(self):
         pages = {1: ([{"id": 1}], True), 2: ([{"id": 2}], True), 3: ([{"id": 3}], False)}
         result = HELPER_NAMESPACE["collect_paginated"](lambda page: pages[page])
