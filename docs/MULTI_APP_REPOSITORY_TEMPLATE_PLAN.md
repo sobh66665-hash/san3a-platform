@@ -60,10 +60,10 @@ Do not copy San3a-specific role procedures, intake rules, issue identifiers, bra
 ## Current blockers inherited from the source repository
 
 - PR #8: latest-head CI now runs the eight public-issue workflow guard behavior tests (8/8 passed on push and pull_request) and verifies both required governance assets. This is a bounded guard test, not end-to-end intake/receipt validation; independent review remains outstanding.
-- PR #9: the SQLite ledger is a local prototype, not a durable hosted audit service; authenticated COO role mapping is not configured.
-- PR #10: latest-head CI and disclosure review must be reconfirmed.
+- PR #9: the SQLite ledger remains a local prototype, not a durable hosted audit service; authenticated COO role mapping is not configured. Its current PR reports mergeable=false and has no independent review; latest-head CI was not verified in this pass.
+- PR #10: latest-head push and pull-request CI runs both passed 15/15 role-contract tests (runs #14 and #15; logs inspected). The optional handoff-validation step was skipped because these were not workflow_dispatch events. Independent review and disclosure review remain outstanding.
 - PR #11: the full-history secret scan does not replace a content and metadata disclosure review.
-- PR #7: five of nineteen documented review checks remain failed.
+- PR #7: documented review remains 14 PASS / 5 FAIL; it also contains internal governance and Notion-reference details requiring disclosure review before any public-template reuse.
 - PR #13: closed as superseded on 2026-12-30 after its eight behavior tests were incorporated into PR #8; no code was merged from PR #13.
 - The current default-branch workflow and README contain repository-specific assumptions and must not be treated as a generic template unchanged.
 
