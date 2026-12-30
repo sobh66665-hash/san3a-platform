@@ -273,9 +273,9 @@ jobs:
                   ],
                   "governance/ai/REFERENCE_LIBRARY.md": [
                       "## Mandatory review rule", "NIST-AIRMF", "ISO-42001", "ISO-23894", "OECD-AI", "OWASP-LLM"
+                  ],
                   "governance/ai/FOUNDER_BY_EXCEPTION_DELEGATION.md": [
                       "## 1. Governing principle", "## 3. Mandatory problem-solving duty", "## 4. Escalation protocol", "## 6. Reporting and accountability", "## 8. Runtime truth and rollout"
-                  ],
                   ],
               }
               errors = []
