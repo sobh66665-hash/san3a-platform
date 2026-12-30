@@ -1,5 +1,5 @@
 {
-  "_note": "SYNTHETIC TEST DATA ONLY. Not an actual approval, person, issue, work item, execution or cost record.",
+  "_note": "SYNTHETIC TEST DATA ONLY. Not an actual approval, person, issue, work item, execution or cost record. Commit identifiers are synthetic 40-character SHA-shaped values and do not refer to real commits.",
   "intake": {
     "work_id": "W-DEMO-001",
     "request_id": "R-DEMO-001",
@@ -20,7 +20,7 @@
     "acceptance_criteria": [
       "synthetic CI checks pass"
     ],
-    "baseline_ref": "demo-commit-0001",
+    "baseline_ref": "dddddddddddddddddddddddddddddddddddddddd",
     "cost_ceiling": 0,
     "approval_status": "EXECUTION_AUTHORIZED",
     "authorization_ref": "synthetic-authorization-0001",
@@ -40,7 +40,7 @@
   },
   "qa_report": {
     "work_id": "W-DEMO-001",
-    "tested_commit": "demo-commit-0001",
+    "tested_commit": "dddddddddddddddddddddddddddddddddddddddd",
     "environment": "synthetic-test",
     "acceptance_criteria": [
       "synthetic CI checks pass"
