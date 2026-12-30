@@ -1,0 +1,55 @@
+name: Blocker / dependency
+description: Record a genuine blocker with impact, owner and required action.
+title: "[Blocker] "
+labels: ["blocker"]
+body:
+  - type: markdown
+    attributes:
+      value: "Record only verified facts. Do not include credentials, personal records or private workspace URLs."
+  - type: input
+    id: project
+    attributes:
+      label: Project / repository
+      placeholder: owner/repository
+    validations:
+      required: true
+  - type: textarea
+    id: blocked_work
+    attributes:
+      label: Blocked work
+      description: Identify the exact work item and current status.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: Describe the effect and distinguish fact from estimate.
+    validations:
+      required: true
+  - type: textarea
+    id: dependency
+    attributes:
+      label: Missing dependency / condition
+      description: What specific input, access, decision, environment or evidence is missing?
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Action owner
+      description: Verified role or responsible person.
+    validations:
+      required: true
+  - type: textarea
+    id: next_action
+    attributes:
+      label: Required next action
+      description: State the smallest action that would unblock the work.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Link to safe evidence, exact commit or reproducible log excerpt.
