@@ -172,6 +172,7 @@ jobs:
                   parts = []
                   current = []
                   in_quotes = False
+                  in_angle = False
                   escaped = False
                   for character in value:
                       if escaped:
@@ -186,12 +187,16 @@ jobs:
                           in_quotes = not in_quotes
                           current.append(character)
                           continue
-                      if character == separator and not in_quotes:
+                      if not in_quotes and character == '<':
+                          in_angle = True
+                      elif not in_quotes and character == '>':
+                          in_angle = False
+                      if character == separator and not in_quotes and not in_angle:
                           parts.append("".join(current))
                           current = []
                       else:
                           current.append(character)
-                  if in_quotes or escaped:
+                  if in_quotes or escaped or in_angle:
                       raise ValueError("malformed_link_header_quotes")
                   parts.append("".join(current))
                   return parts
