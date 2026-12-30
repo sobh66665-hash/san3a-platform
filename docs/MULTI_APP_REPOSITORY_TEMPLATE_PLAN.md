@@ -154,3 +154,17 @@ CI status correction: PR #8 pull-request run #74 (`52718946275`) subsequently co
 
 ## Changed-file secret/disclosure pattern scan — 2026-12-30
 A bounded static scan of all 19 files changed across PRs #7, #8, #11 and #15 found zero matches for private Notion URLs, UUID-shaped workspace identifiers, email addresses, private-key headers, GitHub-token patterns or AWS access-key patterns. The two `collection://` matches in this plan are literal descriptions of the pattern being checked, not actual workspace references. This does not scan unchanged repository files, full historical Git objects, every workflow log/artifact, forks or caches; Gitleaks and this static pattern scan are complementary, not a full privacy clearance.
+
+
+## New-repository handoff checklist
+
+When the owner creates a separate project repository:
+1. Confirm the exact `owner/repository` name and repository visibility; use private visibility for source/configuration containing internal product or customer context unless the owner explicitly chooses otherwise.
+2. Grant the connected GitHub integration only the access needed for that repository. Do not assume a newly created repository is accessible until it appears in the repository listing.
+3. Initialize the repository with a minimal README and default branch only. Do not copy `.env`, secrets, service-role credentials, production data, user records, or historical Git objects from San3a.
+4. Copy only the approved shared-core template after its source PR has passed the required review gates; then add the relevant project overlay from `projects/PROJECT_PROFILE_TEMPLATE.md`.
+5. Keep project-specific roles, route names, data schemas, integrations, commercial settings and permission mappings in that repository's overlay/configuration. Do not carry San3a IDs or assumptions across.
+6. Create a short-lived feature branch and a draft PR for the initial wiring. Verify repository settings, CODEOWNERS/branch protection where available, CI, secret scanning and the project-specific test harness before any protected-branch change.
+7. Record the exact source commit, target repo, copied paths, excluded paths, tests, and any unavailable checks. A repository being created is not evidence that the template is validated for that product.
+
+The current accessible CFO website repository is `sobh66665-hash/cfo-insight-website`; a read-only user-journey review is recorded separately in its draft PR #3. No separate Loqta Main application repository was visible in the accessible repository listing during this review; the two existing Loqta agent repositories are not substitutes for the main application repository.
