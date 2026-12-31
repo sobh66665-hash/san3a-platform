@@ -34,27 +34,27 @@ Create exactly one row per catalog role. Do not rename roles or infer a runtime 
 
 | Role ID / catalog name | Runtime state | Work ID | Test cases executed / planned | Result | Evidence links | Defect IDs | Reviewer | Handover status | Next owner / due |
 |---|---|---|---:|---|---|---|---|---|---|
-| R01 | | | | | | | | | |
-| R02 | | | | | | | | | |
-| R03 | | | | | | | | | |
-| R04 | | | | | | | | | |
-| R05 | | | | | | | | | |
-| R06 | | | | | | | | | |
-| R07 | | | | | | | | | |
-| R08 | | | | | | | | | |
-| R09 | | | | | | | | | |
-| R10 | | | | | | | | | |
-| R11 | | | | | | | | | |
-| R12 | | | | | | | | | |
-| R13 | | | | | | | | | |
-| R14 | | | | | | | | | |
-| R15 | | | | | | | | | |
-| R16 | | | | | | | | | |
-| R17 | | | | | | | | | |
-| R18 | | | | | | | | | |
-| R19 | | | | | | | | | |
-| R20 | | | | | | | | | |
-| R21 | | | | | | | | | |
+| R01 — Founder | | | | | | | | | |
+| R02 — Chief Operating Officer (COO) | | | | | | | | | |
+| R03 — San3a Agent — Project Coordination Lead | | | | | | | | | |
+| R04 — Intake Controller | | | | | | | | | |
+| R05 — Task Dispatcher | | | | | | | | | |
+| R06 — Domain Manager — Common Role | | | | | | | | | |
+| R07 — Product Manager / Product Owner | | | | | | | | | |
+| R08 — Customer Journey & Service Design Manager | | | | | | | | | |
+| R09 — UX/UI Design Manager | | | | | | | | | |
+| R10 — Engineering Manager | | | | | | | | | |
+| R11 — Software Quality Assurance (QA) Manager | | | | | | | | | |
+| R12 — Security & Privacy Manager | | | | | | | | | |
+| R13 — Database & Site Reliability (DB/SRE) Manager | | | | | | | | | |
+| R14 — Operations & Customer Support Manager | | | | | | | | | |
+| R15 — Growth & Market Research Manager | | | | | | | | | |
+| R16 — Data & Product Analytics Manager | | | | | | | | | |
+| R17 — Risk, Controls & Compliance Manager | | | | | | | | | |
+| R18 — Commercial & Legal Liaison | | | | | | | | | |
+| R19 — Executor / Implementing Specialist | | | | | | | | | |
+| R20 — Results Monitor | | | | | | | | | |
+| R21 — Independent Reviewer | | | | | | | | | |
 
 Allowed runtime states: OPERATIONAL_VERIFIED (only with all matrix criteria met), AUTOMATION_PARTIAL, CONTRACT_DEFINED, DOCUMENTED_NOT_ACTIVE, NOT_IMPLEMENTED, UNVERIFIED.
 
