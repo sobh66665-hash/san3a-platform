@@ -1,7 +1,7 @@
 # San3a 21-role assessment — preflight and automated contract evidence
 
 **Assessment date:** 2027-01-01 (UTC+03:00)  
-**Status:** PREFLIGHT COMPLETE; AUTOMATED CI RESULT PENDING; LIVE ROLE EXECUTION NOT PERFORMED  
+**Status:** PREFLIGHT COMPLETE; 49/49 AUTOMATED CONTRACT TESTS PASS; LIVE ROLE EXECUTION NOT PERFORMED  
 **Parent work item:** [Issue #21](https://github.com/sobh66665-hash/san3a-platform/issues/21)  
 **Frozen baseline:** `main` at `84ae3446f05bd19b01dc44b943917b6e78070bf3`  
 **Scope:** Static contract review of all 21 catalog roles and triggering the repository's deterministic role-contract test suite.  
@@ -69,10 +69,14 @@ The checked-in test suite declares coverage for:
 
 ## 4. Current test result and KPIs
 
-- Automated CI result: PENDING — fill only from the resulting GitHub Actions run.
+- Automated CI result: **PASS — 49 tests run, 49 passed, 0 failed, 0 skipped** on 2027-01-01 at 16:47:30Z.
+- Workflow run: https://github.com/sobh66665-hash/san3a-platform/actions/runs/53168309753
+- Tested merge-commit SHA: `959c300741f795588156da5823a7f68b25260052`; PR head SHA: `82505913429280bd5772ab5aa2ef4543fcf658dd`.
+- The 49-test suite includes a synthetic complete packet for each of the 21 role IDs, unique procedure-owner checks, restricted-action fail-closed cases, and first-four lifecycle/QA/reviewer negative cases. Selected-role manual dispatch and optional pipeline inputs were skipped because this was a pull_request event.
 - Per-role live scenario cases executed: 0 / 21.
 - Live role execution coverage: 0%.
 - Role contract definitions present: 21 / 21 (documentation coverage, not execution coverage).
+- Automated synthetic role-packet coverage: 21 / 21 role IDs exercised by `test_every_role_accepts_complete_synthetic_packet` (contract validation only).
 - Evidence completeness for live role execution: NOT_MEASURED.
 - Handover acknowledgement rate: NOT_MEASURED.
 - Actual effort and cost: UNAVAILABLE in this preflight; do not infer from planned estimates.
