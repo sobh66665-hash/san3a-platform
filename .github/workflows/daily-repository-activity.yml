@@ -1021,8 +1021,11 @@ jobs:
           with open("report/san3a-daily-operations.md", "w", encoding="utf-8") as f:
               f.write("\n".join(lines))
           print("\n".join(lines))
+          if failed_gate_tests:
+              raise SystemExit(f"Governance self-tests failed: {len(failed_gate_tests)} failure(s)")
           PY
       - name: Upload run report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: san3a-daily-operations
