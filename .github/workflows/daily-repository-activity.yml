@@ -697,7 +697,7 @@ jobs:
               ("configured COO approver accepted", coo_approver_matches("coo-user", "COO-USER"), True),
               ("governance gate rejects missing review", mandatory_governance_gate({})[0], False),
               ("governance gate rejects unavailable assets by default", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"})[0], False),
-              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":"1.0.0","governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
+              ("governance gate accepts versioned evidence when assets verified", mandatory_governance_gate({"governance_version":GOVERNANCE_ENGINE_VERSION,"governance_review":"PASS","governance_evidence":"policy section 5"}, assets_ready=True)[0], True),
               ("reference gate rejects missing review", mandatory_governance_gate({})[1], False),
               ("reference gate rejects unknown reference ID", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"UNAPPROVED","reference_evidence":"source record"})[1], False),
               ("reference gate accepts approved cited source", mandatory_governance_gate({"reference_review":"PASS","reference_ids":"NIST-AIRMF, OECD-AI","reference_evidence":"NIST AI RMF Govern function; OECD AI Principles"})[1], True),
@@ -1021,8 +1021,11 @@ jobs:
           with open("report/san3a-daily-operations.md", "w", encoding="utf-8") as f:
               f.write("\n".join(lines))
           print("\n".join(lines))
+          if failed_gate_tests:
+              raise SystemExit(f"Governance self-tests failed: {len(failed_gate_tests)} failure(s)")
           PY
       - name: Upload run report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: san3a-daily-operations
