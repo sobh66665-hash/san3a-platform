@@ -311,6 +311,9 @@ class IntakeWorkflowFailClosedStructureTests(unittest.TestCase):
 
     def test_owner_recheck_event_generates_idempotent_intake_receipt(self):
         self.assertIn('if EVENT_NAME in ("issues", "issue_comment") and ISSUE_NUMBER:', WORKFLOW_PYTHON)
+
+    def test_owner_recheck_preserves_issue_scoped_request_id(self):
+        self.assertIn('request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME in ("issues", "issue_comment") and ISSUE_NUMBER else', WORKFLOW_PYTHON)
     def test_receipt_lookup_failure_blocks_receipt_creation(self):
         self.assertIn('if not isinstance(existing_receipts, list):', WORKFLOW_PYTHON)
         self.assertIn('INTAKE_RECEIPT_NOT_CREATED: idempotency lookup unavailable; fail closed.', WORKFLOW_PYTHON)
