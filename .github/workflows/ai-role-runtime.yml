@@ -1,0 +1,47 @@
+name: San3a AI Role Runtime (Free Gemini Tier)
+on:
+  workflow_dispatch:
+    inputs:
+      role_id:
+        description: "One specialist role to run"
+        required: true
+        type: choice
+        options: [founder, coo, san3a_agent, intake_controller, task_dispatcher, domain_manager, product_manager, journey_manager, ux_ui_manager, engineering_manager, qa_manager, security_manager, db_sre_manager, operations_manager, growth_manager, analytics_manager, risk_manager, commercial_legal_liaison, executor, results_monitor, independent_reviewer]
+      packet_json:
+        description: "Complete role handoff packet as JSON"
+        required: true
+        type: string
+      model:
+        description: "Gemini model enabled for your AI Studio account"
+        required: true
+        default: "gemini-2.5-flash"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  run-specialist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Run one model-backed specialist (analysis only)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ inputs.model }}
+          PACKET_JSON: ${{ inputs.packet_json }}
+          ROLE_ID: ${{ inputs.role_id }}
+        run: |
+          python -m governance.roles.ai_role_runtime --role "$ROLE_ID" --packet-json "$PACKET_JSON" --model "$GEMINI_MODEL" | tee ai-role-result.json
+      - name: Upload role submission
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: san3a-ai-role-submission
+          path: ai-role-result.json
+          if-no-files-found: warn
+          retention-days: 7
