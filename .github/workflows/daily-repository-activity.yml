@@ -34,7 +34,19 @@ jobs:
       github.event_name == 'schedule' ||
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'issues' && github.event.issue.author_association == 'OWNER') ||
-      (github.event_name == 'issue_comment' && github.event.comment.author_association == 'OWNER' && github.event.issue.pull_request == null && startsWith(github.event.comment.body, '/san3a-recheck'))
+      (github.event_name == 'issue_comment' &&
+       github.event.comment.author_association == 'OWNER' &&
+       github.event.issue.pull_request == null &&
+       (
+         startsWith(github.event.comment.body, '/san3a-recheck') ||
+         startsWith(github.event.comment.body, '/coo approve') ||
+         startsWith(github.event.comment.body, '/coo return') ||
+         startsWith(github.event.comment.body, '/coo block') ||
+         startsWith(github.event.comment.body, '/coo hold') ||
+         startsWith(github.event.comment.body, '/coo reject') ||
+         startsWith(github.event.comment.body, '/coo duplicate') ||
+         startsWith(github.event.comment.body, '/coo escalate')
+       ))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
