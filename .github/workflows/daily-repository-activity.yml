@@ -520,13 +520,13 @@ jobs:
               ACTOR = (ISSUE.get("user") or {}).get("login", ACTOR)
           elif EVENT_NAME == "issue_comment":
               ACTOR = (COMMENT.get("user") or {}).get("login", ACTOR)
-          SOURCE_CHANNEL = os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")
+          SOURCE_CHANNEL = ("github_issue_comment_recheck" if EVENT_NAME == "issue_comment" else ("github_issue" if EVENT_NAME == "issues" else os.environ.get("TASK_SOURCE_CHANNEL", "workflow_dispatch")))
           # GitHub author association is not a business-role or delegated-authority mapping.
-          REQUESTER_ROLE = "UNVERIFIED" if EVENT_NAME == "issues" else os.environ.get("TASK_REQUESTER_ROLE", "Other")
+          REQUESTER_ROLE = "UNVERIFIED" if EVENT_NAME in ("issues", "issue_comment") else os.environ.get("TASK_REQUESTER_ROLE", "Other")
           REQUESTER_ROLE_VERIFICATION = "UNVERIFIED — no approved business-role mapping is configured in this workflow"
           def resolve_requester_identity(event_name, actor, requested_by, issue_user_login=""):
               """Resolve identity only from an authenticated event actor; never infer business role."""
-              if event_name == "issues":
+              if event_name in ("issues", "issue_comment"):
                   identity = (issue_user_login or "").strip() or (actor or "").strip()
                   source = "authenticated_issue_author" if (issue_user_login or "").strip() else "authenticated_event_actor_fallback"
                   return identity, source
@@ -574,8 +574,8 @@ jobs:
           TASK_REQUESTED_BY, REQUESTER_IDENTITY_SOURCE = resolve_requester_identity(
               EVENT_NAME, ACTOR, TASK_REQUESTED_BY, (ISSUE.get("user") or {}).get("login", "")
           )
-          if EVENT_NAME == "issues":
-              # The issue author is the requester identity; GitHub OWNER association does not verify a business role.
+          if EVENT_NAME in ("issues", "issue_comment"):
+              # Rechecks retain the original issue author as requester; the comment actor is the authenticated recheck operator.
               SCOPE_IN = SCOPE_IN or "To be clarified during COO triage from the request text."
               SCOPE_OUT = SCOPE_OUT or "Excluded actions require separate explicit approval."
               DEPENDENCIES = DEPENDENCIES or "Not yet assessed; assigned during triage."
@@ -689,6 +689,8 @@ jobs:
           INTAKE_TESTS = [
               ("issue author identity resolves from authenticated issue payload", resolve_requester_identity("issues", "fallback-user", "Unknown", "issue-author")[0], "issue-author"),
               ("issue actor fallback resolves when issue user login is absent", resolve_requester_identity("issues", "authenticated-actor", "Unknown", "")[0], "authenticated-actor"),
+              ("owner recheck preserves original issue author identity", resolve_requester_identity("issue_comment", "owner-reviewer", "Unknown", "issue-author")[0], "issue-author"),
+              ("owner recheck falls back to authenticated actor if issue author missing", resolve_requester_identity("issue_comment", "owner-reviewer", "Unknown", "")[0], "owner-reviewer"),
               ("dispatch requester must match authenticated actor", resolve_requester_identity("workflow_dispatch", "actor-one", "actor-two")[0], ""),
               ("dispatch requester matching authenticated actor is accepted", resolve_requester_identity("workflow_dispatch", "actor-one", "ACTOR-ONE")[0], "ACTOR-ONE"),
               ("OWNER association alone does not verify business role", REQUESTER_ROLE_VERIFICATION.startswith("UNVERIFIED"), True),
