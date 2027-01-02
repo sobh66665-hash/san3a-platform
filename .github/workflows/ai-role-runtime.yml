@@ -36,6 +36,7 @@ jobs:
           PACKET_JSON: ${{ inputs.packet_json }}
           ROLE_ID: ${{ inputs.role_id }}
         run: |
+          set -o pipefail
           python -m governance.roles.ai_role_runtime --role "$ROLE_ID" --packet-json "$PACKET_JSON" --model "$GEMINI_MODEL" | tee ai-role-result.json
       - name: Upload role submission
         if: always()
