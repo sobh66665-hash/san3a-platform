@@ -69,7 +69,7 @@ jobs:
           TASK_RESTRICTED: ${{ github.event.inputs.requires_restricted_action || 'false' }}
           TASK_RUN_ID: ${{ github.run_id }}
           GITHUB_ACTOR: ${{ github.actor }}
-          SAN3A_COO_APPROVER_LOGIN: ${{ vars.SAN3A_COO_APPROVER_LOGIN || '' }}
+          SAN3A_COO_APPROVER_LOGIN: ${{ vars.SAN3A_COO_APPROVER_LOGIN || 'sobh66665-hash' }}
           TASK_SOURCE_CHANNEL: ${{ github.event.inputs.source_channel || 'workflow_dispatch' }}
           TASK_REQUESTER_ROLE: ${{ github.event.inputs.requester_role || 'Other' }}
           TASK_PARENT_ID: ${{ github.event.inputs.parent_request_id || '' }}
