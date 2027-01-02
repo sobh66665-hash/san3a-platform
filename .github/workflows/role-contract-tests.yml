@@ -6,6 +6,7 @@ on:
     paths:
       - "governance/roles/**"
       - ".github/workflows/role-contract-tests.yml"
+      - ".github/workflows/ai-role-runtime.yml"
   push:
     branches: ["feat/operational-role-workflows-2026-12-29"]
     paths:
