@@ -745,7 +745,7 @@ jobs:
 
           # Task Intake records a submitted request in this run report only.
           # It does not approve planning/execution, create an issue, call Lovable, or grant permissions.
-          if (EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task") or EVENT_NAME == "issues":
+          if (EVENT_NAME == "workflow_dispatch" and REQUEST_TYPE == "new_task") or EVENT_NAME in ("issues", "issue_comment"):
               lines += [
                   "", "## 1. Task Intake — SOP-controlled request record",
                   f"- Request ID: {request_id}",
@@ -966,7 +966,7 @@ jobs:
               ""
           ]
 
-          if EVENT_NAME == "issues" and ISSUE_NUMBER:
+          if EVENT_NAME in ("issues", "issue_comment") and ISSUE_NUMBER:
               # Check for likely duplicate open requests using GitHub's durable issue registry.
               try:
                   from urllib.parse import quote
