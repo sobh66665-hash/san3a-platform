@@ -32,7 +32,20 @@ def evaluate_guard(event_name, issue_association="", comment_association="", com
     expression = expression.replace("github.event.issue.author_association", "issue_association")
     expression = expression.replace("github.event.comment.author_association", "comment_association")
     expression = expression.replace("github.event.comment.user.login", "comment_login")
-    expression = expression.replace("startsWith(github.event.comment.body, '/san3a-recheck')", "comment_body.startswith('/san3a-recheck')")
+    for command in (
+        "/san3a-recheck",
+        "/coo approve",
+        "/coo return",
+        "/coo block",
+        "/coo hold",
+        "/coo reject",
+        "/coo duplicate",
+        "/coo escalate",
+    ):
+        expression = expression.replace(
+            f"startsWith(github.event.comment.body, '{command}')",
+            f"comment_body.startswith('{command}')",
+        )
     expression = expression.replace("vars.SAN3A_COO_APPROVER_LOGIN", "configured_coo_login")
     expression = expression.replace("github.event.issue.pull_request", "is_pull_request")
     expression = expression.replace("||", " or ").replace("&&", " and ")
@@ -66,6 +79,27 @@ class PublicIssueGuardBehaviorTests(unittest.TestCase):
             "issue_comment", comment_association="OWNER",
             comment_login="sobh66665-hash",
             comment_body="please look at this",
+        ))
+    def test_owner_coo_commands_are_allowed_to_reach_decision_gate(self):
+        for command in (
+            "/coo approve",
+            "/coo return",
+            "/coo block",
+            "/coo hold",
+            "/coo reject",
+            "/coo duplicate",
+            "/coo escalate",
+        ):
+            with self.subTest(command=command):
+                self.assertTrue(evaluate_guard(
+                    "issue_comment", comment_association="OWNER",
+                    comment_login="sobh66665-hash", comment_body=command,
+                ))
+
+    def test_unknown_coo_command_is_blocked(self):
+        self.assertFalse(evaluate_guard(
+            "issue_comment", comment_association="OWNER",
+            comment_login="sobh66665-hash", comment_body="/coo unknown",
         ))
 
     def test_collaborator_comment_is_blocked_even_with_recheck_command(self):
