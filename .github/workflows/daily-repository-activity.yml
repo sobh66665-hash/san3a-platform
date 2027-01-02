@@ -637,7 +637,7 @@ jobs:
               ("ADM-11","إعادة الإنتاج وتصنيف العيوب","سجل خطوات إعادة الإنتاج والمتوقع/الفعلي والتكرار والأثر والشدة P0-P3 والدليل؛ افصل الملاحظة عن الاستنتاج.","سجل عيوب قابل لإعادة الاختبار."),
               ("ADM-12","المراجعة والتقرير","ارفع التقرير لمدير المجال ثم San3a Agent؛ المراجع المستقل يرفع مباشرة إلى COO.","تقرير مؤرخ يتضمن المنفذ والمراجع والاختبارات والعوائق والتكلفة أو UNAVAILABLE.")
           ]
-          request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME == "issues" and ISSUE_NUMBER else f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
+          request_id = f"SAN3A-ISSUE-{ISSUE_NUMBER}" if EVENT_NAME in ("issues", "issue_comment") and ISSUE_NUMBER else f"SAN3A-{os.environ.get('TASK_RUN_ID', 'UNKNOWN')}"
           missing_fields = []
           if title_missing: missing_fields.append("title")
           if desc_missing: missing_fields.append("description / original request")
