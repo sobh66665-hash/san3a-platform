@@ -144,13 +144,13 @@ class AllRoleActivationSmokeTests(unittest.TestCase):
         self.assertEqual(result["stages"][-1]["stage"], "QA")
         self.assertIn("QA_COMMIT_DOES_NOT_MATCH_DISPATCH_BASELINE", result["stages"][-1]["errors"])
 
-    def test_lifecycle_blocks_reviewer_executor_conflict(self):
+    def test_lifecycle_blocks_dispatch_when_reviewer_is_executor(self):
         intake, assignment, acknowledgement, qa_report, review = pipeline_fixture()
-        review["reviewer_id"] = assignment["executor_id"]
+        assignment["reviewer_id"] = assignment["executor_id"]
         result = run_first_four_pipeline(intake, assignment, acknowledgement, qa_report, review)
         self.assertEqual(result["status"], "BLOCKED")
-        self.assertEqual(result["stages"][-1]["stage"], "INDEPENDENT_REVIEW")
-        self.assertIn("REVIEWER_NOT_INDEPENDENT", result["stages"][-1]["errors"])
+        self.assertEqual(result["stages"][-1]["stage"], "DISPATCH")
+        self.assertIn("REVIEWER_MUST_DIFFER_FROM_EXECUTOR", result["stages"][-1]["errors"])
 
 
 if __name__ == "__main__":
